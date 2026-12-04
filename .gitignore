@@ -1,0 +1,17 @@
+# Agentes de Claude Code y sus planes: solo locales, no se suben
+.claude/agents/
+.claude/handoffs/
+
+
+# Fuentes de la marca (manual PDF y logo editable .ai): solo locales, pesan mucho
+assets/marca/
+
+# Capturas de tools/probar_juego.mjs
+capturas/
+bd/
+CONTEXTO.md
+
+# Secretos: nunca al repositorio (el .env del backend va en Backend_camino_a_celaque)
+.env
+.env.*
+!.env.example
