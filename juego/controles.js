@@ -21,6 +21,12 @@ window.addEventListener("keydown", (e) => {
 		if (e.key === "Escape") cerrarColeccion();
 		return;
 	}
+	// Tarjeta final del tutorial: Esc se queda en la Cafetería (Enter y Espacio, el botón enfocado);
+	// las flechas no mueven al héroe mientras se lee
+	if (!uiGuia.fin.hidden) {
+		if (e.key === "Escape") seguirTrasTutorial();
+		return;
+	}
 	// Preguntas (antivalores de Talento, computadora de la oficina y repaso
 	// final): se responde con 1, 2, 3..., o se baja y sube con ↑ ↓ (o W, S)
 	// y se elige con Enter; también con clic
@@ -203,6 +209,10 @@ $("btn-ver-bienvenida").addEventListener("click", (e) => {
 	e.currentTarget.blur();
 	if (modoPruebas()) ganar();
 });
+
+// Tarjeta final del tutorial (tutorial.js): al mapa, o quedarse en la Cafetería
+uiGuia.irMapa.addEventListener("click", irAlMapaTrasTutorial);
+uiGuia.seguir.addEventListener("click", seguirTrasTutorial);
 
 // Estadísticas: solo con el nombre de pruebas (estadisticas.js)
 uiEstadisticas.boton.addEventListener("click", abrirEstadisticas);

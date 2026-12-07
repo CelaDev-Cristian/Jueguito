@@ -48,26 +48,30 @@ const modoPruebas = () => {
 // el correo se quedan fijos: se ocultan los campos y se saluda en su lugar.
 // Para jugar con otro nombre/correo está "Empezar de cero".
 let sesionBloqueada = false;
-// Los mundos extra (mundo.js → extra, como la Cafetería) son opcionales:
-// se abren al completar el de "abreDespues", no suben de nivel ni cuentan
-// para terminar la capacitación.
+// Los mundos extra (mundo.js → extra, como la Cafetería) no suben de nivel
+// ni cuentan para terminar la capacitación. Uno común se abre al completar
+// el de "abreDespues"; el del tutorial (mundo.js → tutorial, la Cafetería)
+// está abierto desde el inicio y, hasta completarlo, cierra el Mundo 1
+// (tutorialPendiente, en juego/oficina/tutorial.js).
 const modulosPrincipales = () => modulos.filter((m) => !m.extra);
 // El mundo que hay que completar para abrir el i (null = ya está abierto)
 function anteriorDe(i) {
 	const m = modulos[i];
+	if (m.tutorial) return null;
 	if (m.extra) return modulos.find((x) => x.nombre === m.abreDespues) || null;
 	for (let k = i - 1; k >= 0; k--) if (!modulos[k].extra) return modulos[k];
-	return null;
+	return tutorialPendiente() ? moduloTutorial() : null; // el Mundo 1, después del tutorial
 }
 const desbloqueado = (i) => {
 	const antes = anteriorDe(i);
 	return modoPruebas() || !antes || antes.completo;
 };
 const todosCompletos = () => modulosPrincipales().length > 0 && modulosPrincipales().every((m) => m.completo);
-const primerPendiente = () => Math.max(0, modulos.findIndex((m) => !m.completo && !m.extra));
-// "Mundo 3" (los extra no tienen número)
+// Con el tutorial sin hacer, el mapa abre en él
+const primerPendiente = () => (tutorialPendiente() ? moduloTutorial().indice : Math.max(0, modulos.findIndex((m) => !m.completo && !m.extra)));
+// "Mundo 3" (los extra no tienen número; el tutorial dice "Antes de empezar")
 const numeroMundo = (i) => modulos.slice(0, i + 1).filter((m) => !m.extra).length;
-const textoMundo = (i) => (modulos[i].extra ? "Mundo extra" : `Mundo ${numeroMundo(i)}`);
+const textoMundo = (i) => (modulos[i].tutorial ? etiquetaTutorial(modulos[i]) : modulos[i].extra ? "Mundo extra" : `Mundo ${numeroMundo(i)}`);
 
 // Progreso guardado en este navegador. Si no se puede (modo privado o
 // almacenamiento bloqueado), el juego sigue igual y solo dura la partida.
@@ -143,7 +147,7 @@ function reiniciarProgreso(todo) {
 	mapa.porAbrir = [];
 	if (!modoPruebas()) borrarConstancia(); // la de pruebas no toca la de nadie
 	if (todo) borrarColeccion(); // otra persona: empieza su propia colección
-	mapa.sel = mapa.heroeMundo = 0;
+	mapa.sel = mapa.heroeMundo = primerPendiente(); // el tutorial, si lo hay
 	mapa.abriendo = -1;
 	mapa.victoriaPendiente = false;
 	guardarProgreso();
@@ -159,13 +163,15 @@ function completarModulo(m) {
 		avisoMapa(`Modo de pruebas: ${m.nombre} sigue sin completar`);
 		return -1;
 	}
+	const abreMundo1 = m.tutorial && tutorialPendiente(); // se ve antes de marcarlo completo
 	m.completo = true;
 	m.brillo = 1;
 	if (m.extra) {
-		// Un mundo extra no sube de nivel (su premio es otro)
+		// Un mundo extra no sube de nivel (su premio es otro). El tutorial
+		// abre el Mundo 1: al volver al mapa, su candado se abre.
 		avisoMapa(`${m.nombre} ✓`);
 		guardarProgreso();
-		return -1;
+		return abreMundo1 ? modulos.findIndex((x) => !x.extra) : -1;
 	}
 	nivel++;
 	ganarCorazon(); // el corazón nuevo llega lleno
@@ -358,14 +364,14 @@ function alejarMapa() {
 	cerrarCarta();
 }
 
-// Orden de las flechas: el de la calle (cada extra justo después del
-// mundo que lo abre)
+// Orden de las flechas: el de la calle (el tutorial primero y cada extra
+// justo después del mundo que lo abre)
 function ordenMapa() {
-	const orden = [];
+	const orden = modulos.map((m, i) => (m.tutorial ? i : -1)).filter((i) => i >= 0);
 	modulos.forEach((m, i) => {
 		if (m.extra) return;
 		orden.push(i);
-		modulos.forEach((x, k) => x.extra && x.abreDespues === m.nombre && orden.push(k));
+		modulos.forEach((x, k) => x.extra && !x.tutorial && x.abreDespues === m.nombre && orden.push(k));
 	});
 	modulos.forEach((m, i) => !orden.includes(i) && orden.push(i));
 	return orden;
@@ -389,13 +395,20 @@ function moverSeleccionMapa(paso) {
 function abrirCarta(i) {
 	const m = modulos[i];
 	mapa.carta = true;
-	const cual = m.extra ? "Mundo extra · opcional" : `Mundo ${numeroMundo(i)} de ${modulosPrincipales().length}`;
+	const cual = m.tutorial ? `${etiquetaTutorial(m)} · Tutorial` : m.extra ? "Mundo extra · opcional" : `Mundo ${numeroMundo(i)} de ${modulosPrincipales().length}`;
 	ui.cartaMundo.textContent = `${cual}${m.completo ? "  ·  ✓ Completado" : ""}`;
 	ui.cartaTitulo.textContent = m.sistema || m.nombre;
 	ui.cartaModulo.textContent = `Módulo ${m.nombre}${m.subtitulo ? " · " + m.subtitulo : ""}`;
 	ui.cartaDescripcion.textContent = m.descripcion || "";
 	const anfitrion = m.anfitrionNpc ? [`Te recibe ${m.anfitrionNpc.nombre} ★`] : [];
-	const pasos = m.completoAlSalirDeLaCueva
+	// Tutorial: los botones que enseña ("caminar, saltar... y hablar") y el café del final
+	const botones = pasosTutorial(m).filter((p) => p.accion !== "cafe").map((p) => p.titulo.toLowerCase());
+	const pasos = m.tutorial
+		? [
+				`Aprende un botón a la vez: ${botones.length > 1 ? `${botones.slice(0, -1).join(", ")} y ${botones[botones.length - 1]}` : botones.join("")}.`,
+				`Al final, llega a la barra del fondo por tu café.${tutorialPendiente() ? " Con eso se abre el Mundo 1." : ""}`,
+			]
+		: m.completoAlSalirDeLaCueva
 		? [
 				`Recorre el camino y conoce a ${npcs.length} personas de la obra.`,
 				`Cruza la Cueva y vence a ${enemigos.length} antivalores (como ${enemigos.map((e) => e.antivalor).filter(Boolean).slice(0, 2).join(" y ")}) respondiendo bien.`,
@@ -427,7 +440,7 @@ function abrirCarta(i) {
 		li.textContent = texto;
 		ui.cartaLista.appendChild(li);
 	}
-	ui.cartaEntrarTexto.textContent = m.completoAlSalirDeLaCueva ? "Empezar el camino" : "Entrar al módulo";
+	ui.cartaEntrarTexto.textContent = m.tutorial ? "Empezar el tutorial" : m.completoAlSalirDeLaCueva ? "Empezar el camino" : "Entrar al módulo";
 	ui.cartaLogo.setAttribute("aria-label", `Logo de ${m.nombre}`);
 	ponerLogo(ui.cartaLogo, m.rutaLogo);
 	ui.carta.hidden = false;

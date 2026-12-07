@@ -116,12 +116,15 @@ function iniciarOficina(m) {
 	vidas = clamp(vidas, 1, vidasMax()); // los corazones vienen del mundo anterior
 	m.visitado = true;
 	m.saludoDj = false; // Eber vuelve a saludar en su terraza (cafeteria.js)
-	if (m.aviso) avisos.push({ texto: m.aviso, t: 0 }); // mundo.js → aviso (la Cafetería no tiene quien te reciba)
+	m.desbloqueo = -1; // el mundo que se abre al completar este (oficina.js)
 	m.terminalVisitada = m.completo; // ya completo: la computadora no se abre sola
 	heroe.x = m.oficina.x0 + 170; // fuera del alcance de la puerta: Espacio salta, no sale
 	heroe.dir = 1;
 	camara = Math.max(0, heroe.x - W * 0.35);
 	estado = "oficina";
+	// El tutorial (mundo.js → tutorial, tutorial.js) arranca su guía con el héroe ya en su lugar;
+	// con guía, el aviso de entrada sobra (mundo.js → aviso: la Cafetería no tiene quien te reciba)
+	if (!empezarTutorial(m) && m.aviso) avisos.push({ texto: m.aviso, t: 0 });
 	mostrarControlesNivel();
 	actualizarHudOficina();
 }

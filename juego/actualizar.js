@@ -197,6 +197,7 @@ function actualizar(dt) {
 	actualizarMision(dt); // llevar algo del punto A al B (mundo.js → mision)
 	actualizarTallerIA(dt); // taller de prompts de IA (mundo.js → taller)
 	actualizarCafeteria(); // Eber saluda en su terraza (cafeteria.js)
+	actualizarTutorial(dt); // la guía de botones (mundo.js → tutorial, tutorial.js)
 	actualizarColeccionables(); // guacamayas ocultas (mundo.js → coleccionables)
 	actualizarChispas(dt);
 	for (const m of modulos) m.brillo = Math.max(0, m.brillo - dt * 0.6);

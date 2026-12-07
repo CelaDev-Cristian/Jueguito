@@ -578,8 +578,11 @@ function dibujarBarraCafe(m, sx, piso) {
 // El easter egg: el café te da un salto más alto (mientras sigas aquí) y,
 // solo la primera vez, los corazones dorados: son un plus, y si un golpe te
 // los quita no se recuperan volviendo por otro café. También completa la
-// Cafetería (sin subir de nivel).
+// Cafetería (sin subir de nivel) y, si es el tutorial, abre el Mundo 1
+// (m.desbloqueo: al salir, su candado se abre en el mapa). Con la guía
+// del tutorial a medias, la barista todavía no sirve (tutorial.js).
 function beberCafe(m) {
+	if (tutorialFrenaCafe(m)) return;
 	m.terminalVisitada = true;
 	if (cafeina > 0) {
 		avisos.push({ texto: "Ya tienes tu café: ¡aprovecha el salto!", t: 0 });
@@ -593,7 +596,7 @@ function beberCafe(m) {
 	lanzarChispas(heroe.x, heroe.y + 80, 30, ["#ffd23f", "#fff1c1", COLORES.blanco, COLORES.beige]);
 	sonar("victoria");
 	avisos.push({ texto: primeraVez ? `☕ ¡Súper salto y +${DORADAS_MAX} ♥ dorados!` : "☕ ¡Súper salto!", t: 0 });
-	if (!m.completo) completarModulo(m);
+	if (!m.completo) m.desbloqueo = completarModulo(m);
 	guardarProgreso();
 	actualizarHudOficina();
 }

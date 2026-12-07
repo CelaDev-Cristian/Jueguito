@@ -1,8 +1,11 @@
-/* Mundo extra · Cafetería: un descanso opcional, sin preguntas.
-   Se abre al completar Proyectos (abreDespues) y no sube de nivel. Al fondo
-   está la barra de café: tomarse uno es el easter egg (saltas más alto y
-   ganas 2 corazones dorados). Todos los personajes del juego conversan al
-   fondo y Eber pone música en la terraza alta, sentado con su sopa, donde hay una mayita oculta.
+/* Cafetería: el tutorial de botones, antes de cualquier mundo, sin preguntas.
+   Está abierta desde el inicio y, hasta completarla, el Mundo 1 (Talento)
+   tiene candado (tutorial, abajo; juego/oficina/tutorial.js). Adentro, una
+   guía enseña un botón a la vez y al final te manda a la barra de café:
+   tomarse uno la completa (saltas más alto y ganas 2 corazones dorados).
+   No sube de nivel ni va en la constancia (extra). Todos los personajes del
+   juego conversan al fondo y Eber pone música en la terraza alta, sentado
+   con su sopa, donde hay una mayita oculta.
    Qué significa cada campo: config.js, sección "Módulos de capacitación".
    Va al final en index.html: los extra no cambian el orden de los demás. */
 
@@ -10,17 +13,75 @@
 
 window.MODULOS.push({
   nombre: "Cafetería",
-  subtitulo: "Un descanso con el equipo",
+  subtitulo: "Aprende a jugar",
   sistema: "Cafetería Celaque",
+  // ✏️ Borrador: textos del tutorial, por validar con Sistemas y Talento
   descripcion:
-    "Un mundo extra para tomarse un respiro: aquí se junta todo el equipo a conversar. No hay preguntas; tómate un café en la barra y sube a la terraza donde Eber pone la música.",
+    "Antes de los mundos: aquí aprendes a usar los botones del juego (caminar, saltar, agacharte, correr y hablar) mientras el equipo conversa. Al final te espera un café en la barra.",
   icono: "cafe",
   color: "#A99886", // beige
   // En la planta baja de Astria (aún no hay foto del edificio en assets/edificios/:
   // el mapa dibuja una torre con su logo; con foto, se pone en "foto")
   logo: "assets/logos/proyecto-astria.png",
-  extra: true, // opcional: no cuenta para terminar la capacitación
-  abreDespues: "Proyectos",
+  extra: true, // no sube de nivel ni va en la constancia
+  // El tutorial (juego/oficina/tutorial.js): un paso por botón, en orden.
+  // Cada paso se cumple haciéndolo: "accion" dice qué se revisa y qué botón
+  // late en el celular (caminar, saltar, agachar, correr, hablar o cafe).
+  // "teclado" y "tactil" son el texto para cada caso (una idea, frases
+  // cortas). Lo de para qué sirve cada botón sale de README.md (Controles).
+  // ✏️ Borrador: redacción por validar con Sistemas y Talento
+  tutorial: {
+    etiqueta: "Antes de empezar", // en el mapa y en la carta, en vez de "Mundo extra"
+    pasos: [
+      {
+        accion: "caminar",
+        titulo: "Caminar",
+        teclado: "Usa las flechas ← → para caminar. Así recorres cada mundo.",
+        tactil: "Mantén presionado ◀ o ▶ para caminar. Así recorres cada mundo.",
+      },
+      {
+        accion: "saltar",
+        titulo: "Saltar",
+        teclado: "Presiona Espacio o ↑ y salta la planta. En Talento así subes a los andamios.",
+        tactil: "Toca Saltar y salta la planta. En Talento así subes a los andamios.",
+      },
+      {
+        accion: "agachar",
+        titulo: "Agacharte",
+        teclado: "Mantén ↓ para agacharte. En Seguridad te sirve para esquivar los virus.",
+        tactil: "Mantén Agachar para agacharte. En Seguridad te sirve para esquivar los virus.",
+      },
+      {
+        accion: "correr",
+        titulo: "Correr",
+        teclado: "Mantén Q mientras caminas para ir más rápido.",
+        tactil: "Mantén Correr y ▶ al mismo tiempo para ir más rápido.",
+      },
+      {
+        accion: "hablar",
+        titulo: "Hablar",
+        teclado: "Acércate a un grupo y presiona E para escuchar. Con Enter pasas a la siguiente frase.",
+        tactil: "Acércate a un grupo y toca Hablar para escuchar. Toca la caja de texto para seguir.",
+      },
+      {
+        accion: "cafe",
+        titulo: "Tu café",
+        teclado: "Sigue hasta la barra del fondo: ahí te espera tu café.",
+        tactil: "Sigue hasta la barra del fondo: ahí te espera tu café.",
+      },
+    ],
+    // La tarjeta del final, con los botones que siempre están a la vista
+    fin: {
+      titulo: "¡Ya sabes jugar!",
+      texto: "Ya puedes entrar a los mundos, empezando por Talento. Estos botones te acompañan:",
+      botones: [
+        { boton: "♪ Sonido · ♫ Música", texto: "arriba a la derecha: enciéndelos o apágalos." },
+        { boton: "? Cómo se juega", texto: "en el mapa: repasa los controles cuando quieras." },
+        { boton: "★ Colección", texto: "en el mapa: las guacamayas escondidas que encuentres." },
+        { boton: "Modo fácil", texto: "en el mapa: saltos más altos y sin perder corazones." },
+      ],
+    },
+  },
   oficina: {
     vista: "montana",
     tema: "cafe",
