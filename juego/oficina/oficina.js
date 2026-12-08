@@ -49,9 +49,13 @@ function entrarOficina(m) {
 	};
 }
 
-// Por la puerta de salida se vuelve al mapa (con el módulo completo o no)
+// Por la puerta de salida se vuelve al mapa (con el módulo completo o no).
+// Si al completarlo se abrió otro mundo sin pasar por la computadora (el
+// café del tutorial: m.desbloqueo), su candado se abre en el mapa.
 function salirDeOficina() {
-	volverAlMapa(oficinaActual.indice, -1);
+	const m = oficinaActual;
+	volverAlMapa(m.indice, m.desbloqueo >= 0 ? m.desbloqueo : -1);
+	m.desbloqueo = -1;
 }
 
 function actualizarHudOficina() {
@@ -67,7 +71,9 @@ function actualizarHudOficina() {
 				: `Zona ${z.indice + 1} de ${of.zonas.length} · ${z.nombre}  ·  Riesgos vencidos: ${hechos} / ${of.enemigos.length}`;
 		return;
 	}
-	ui.hudTexto.textContent = oficinaActual.completo
+	ui.hudTexto.textContent = guiaActiva() // el tutorial (tutorial.js): la guía dice qué hacer
+		? textoHudTutorial(oficinaActual)
+		: oficinaActual.completo
 		? `Módulo ${oficinaActual.nombre} ✓  ·  Vuelve a la puerta para salir`
 		: !misionLista(oficinaActual) && oficinaActual.oficina.companeros.every((n) => n.hablado)
 		? `Módulo ${oficinaActual.nombre}  ·  ${textoMision(oficinaActual)}`

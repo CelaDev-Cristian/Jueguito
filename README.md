@@ -78,6 +78,7 @@ del navegador: ahí se ve si el error es de CORS o de conexión rechazada).
 | Caminar                 | ← → o A / D (o la rueda del mouse) | Botones ◀ ▶ |
 | Correr                  | Mantener Q mientras caminas | Mantener "Correr" |
 | Saltar                  | Espacio, ↑ o W            | Botón "Saltar"     |
+| Agacharse               | Mantener ↓ o S            | Mantener "Agachar" |
 | Hablar / entrar / avanzar diálogo | E o Enter (Espacio también, si hay alguien o una puerta enfrente) | Botón "Hablar" o tocar la caja |
 | Responder en la computadora y en el repaso final | Clic o teclas 1, 2, 3 | Tocar la opción |
 | Sonido sí / no          | Botón "♪ Sonido" (arriba a la derecha) | Igual |
@@ -102,8 +103,16 @@ de luz marcan siempre a dónde ir.
 El juego empieza en un **mapa** (al estilo del de Super Mario Land 2): una
 meseta por módulo alrededor de la meseta central, donde está el rectángulo
 para elegir personaje. Son 6 mundos, uno por módulo: Talento, Proyectos,
-Procesos, Plataformas, Seguridad e IA. Solo el primero está abierto; los demás
-tienen **candado** hasta completar el anterior.
+Procesos, Plataformas, Seguridad e IA. Los mundos tienen **candado** hasta
+completar el anterior.
+
+Antes de los mundos está la **Cafetería, el tutorial**: abierta desde el
+inicio, enseña los botones uno por uno (caminar, saltar, agacharse, correr y
+hablar). Cada paso se cumple haciéndolo, y la guía termina con un café en la
+barra del fondo. Al terminarla se abre Talento, el Mundo 1. Quien ya completó
+algún mundo no la necesita: su progreso sigue como estaba. La guía vive en
+`juego/oficina/tutorial.js` y sus textos en `mundos/cafeteria/mundo.js`
+(`tutorial`).
 
 Al elegir un mundo el mapa se **acerca** a su meseta. Al tocar su edificio
 aparece su **carta**: qué sistema es (Wrike, SharePoint...) y qué hay que
@@ -197,7 +206,8 @@ sugeridos. Mientras estén vacías, el juego usa sus guacamayas dibujadas y
 sus sonidos propios.
 
 **Para probar:** con el nombre **Kojima** se abren todos los mundos de una
-vez (se cambia o apaga en `config.js` → `nombrePruebas`). Con ese nombre
+vez (se cambia o apaga en `config.js` → `nombrePruebas`). Los nombres de
+`superUsuarios` (hoy **James V** y **Cristian B**) entran igual. Con ese nombre
 aparecen también el botón **"★ Ver bienvenida"** (la tarjeta final, sin
 terminar nada) y el botón **"Estadísticas"**: qué preguntas se fallan más,
 con lo que se jugó en ese navegador (lo de Kojima no se cuenta).
@@ -214,6 +224,7 @@ Lo general está en **`config.js`**:
 - `colores`: paleta oficial de Celaque (también en `style.css` como
   `--cel-...`).
 - `nombrePruebas`: el nombre que abre todos los mundos (por defecto Kojima).
+  `superUsuarios`: más nombres que entran igual que Kojima.
   `preguntasPorModulo` dice cuántas hace la computadora.
 - `PROYECTOS_CELAQUE`: torres de fondo (Zorzales, Astria, Céfiro).
 - La explicación de cada campo de un mundo (sección "Módulos de capacitación").

@@ -48,7 +48,7 @@ Otras reglas:
 | `base/` | `canvas.js` | el canvas, `ctx`, `S` y `redimensionar` |
 | `base/` | `imagenes.js` | `cargarImagen` y los edificios de llegada (Atlas) |
 | `camino/` | `npcs-y-andamios.js` | la gente del camino, sus andamios, los antivalores |
-| `oficina/` | `mision.js` | llevar algo del punto A al B (`mision` en `mundo.js`, SharePoint): la torre de nubes con sus etapas y halcones, la cámara vertical (`camaraY`); va antes de `modulos.js` |
+| `oficina/` | `mision.js` | llevar algo del punto A al B (`mision` en `mundo.js`, Plataformas): la torre de nubes con sus etapas y halcones, la cámara vertical (`camaraY`); va antes de `modulos.js` |
 | `oficina/` | `obra.js` | la obra al aire libre de Proyectos (`oficina.exterior`): zonas, riesgos que cierran el paso, sus preguntas (propias, no usan las de la Cueva), los peligros que se mueven, la zanja con su plataforma y la talanquera (`zonas[].peligro`), avance del edificio |
 | `oficina/` | `torre-preguntas.js` | las preguntas de los banderines de la torre de nubes (`mision.etapas[].preguntas`): se abren con E y, al acabarlas, se forman las nubes de la etapa siguiente; va después de `controles.js` |
 | `oficina/` | `fabrica.js` | los obstáculos de la fábrica de Procesos (`oficina.vista: "fabrica"`): la prensa y la cinta transportadora (`zonas[].peligro`); usa las zonas y los riesgos de `obra.js` |
@@ -63,6 +63,7 @@ Otras reglas:
 | `interfaz/` | `estadisticas.js` | anota qué preguntas salen y cuáles se fallan; ventana de estadísticas (solo con el nombre de pruebas) |
 | `interfaz/` | `repaso.js` | repaso final (una pregunta por módulo) y la constancia para imprimir o guardar en PDF |
 | `interfaz/` | `coleccion.js` | guacamayas encontradas (guardadas en el navegador) y el apartado "Colección" del mapa; con el nombre de pruebas, todas desbloqueadas |
+| `base/` | `api.js` | conexión con el backend (`API_BASE`, que debe ser igual al `connect-src` de `index.html`): crea al jugador por su correo y guarda su llave, baja `/catalogo` y con él reemplaza los textos de las preguntas y los NPC que tienen `id`, manda cada respuesta a `/intentos` con la llave (cola en el navegador si no hay conexión) y bloquea con "Sin conexión" si el servidor no responde. El nombre de pruebas juega sin servidor. Ver `Backend_camino_a_celaque/SEGURIDAD.md` |
 | `oficina/` | `oficina.js` | entrar y salir de la oficina, la terminal y sus preguntas |
 | `mapa/` | `mapa.js` | progreso guardado, `completarModulo`, carta, `entrarMundo`, `volverAlMapa` |
 | `camino/` | `cueva.js` | tubos, colisiones, peleas con antivalores, `accion` |
@@ -78,7 +79,8 @@ Otras reglas:
 | `oficina/` | `estaciones.js` | robots de IA (tierra, aéreo, humanoide) y antivirus que se arman |
 | `oficina/` | `dibujo-taller-ia.js` | dibujo del taller de prompts: el dron (el robot aéreo de `estaciones.js`), las piezas, la pared de luz con la pantalla del modelo y el tablero RICO |
 | `oficina/` | `virus.js` | virus que cruzan la oficina y se esquivan agachándose o saltando (`oficina.virus`) y anzuelos de phishing que bajan del techo (`oficina.anzuelos`), en Seguridad |
-| `oficina/` | `cafeteria.js` | la Cafetería (mundo extra): la barra de café y su easter egg (`beberCafe`), la gente conversando al fondo (sus pláticas de la Inducción, que se escuchan con E: `platicaCerca`, `abrirPlatica`), la barista, la azotea al atardecer (sol, nubes, guacamaya, palomas) y la terraza de Eber |
+| `oficina/` | `cafeteria.js` | la Cafetería (mundo extra): la barra de café y su easter egg (`beberCafe`), la gente conversando al fondo (sus pláticas de la Inducción, que se escuchan con E: `platicaCerca`, `abrirPlatica`), la barista, la terraza de noche (cerros con luces, edificio blanco, pérgolas con focos, jardineras, guacamaya, palomas), el local por dentro pasando la puerta de vidrio (`oficina.interior`: lámparas de papel, columnas con círculos verdes, pantalla) y la terraza de Eber |
+| `oficina/` | `tutorial.js` | la guía del tutorial (la Cafetería, `mundo.js → tutorial`): un paso por botón que se cumple haciéndolo (`pasoCumplido`), la tarjeta de arriba, el botón táctil y la fila de "¿Cómo se juega?" resaltados, la barista que no sirve antes de tiempo (`tutorialFrenaCafe`) y la tarjeta final; `tutorialPendiente` le pone candado al Mundo 1 en el mapa |
 | `dibujo/` | `coleccionables.js` | guacamayas ocultas en el aire (`mundo.js → coleccionables`), cómo se ven y se recogen; chispas (`lanzarChispas`) |
 | `camino/` | `dibujo-letreros.js` | dibujo de los letreros de obra |
 | `dibujo/` | `aves.js`, `guias.js`, `personajes.js` | aves, guías y enemigos, héroe y NPC |
@@ -93,6 +95,12 @@ Otras reglas:
 
 ```bash
 node tools/revisar_proyecto.mjs        # scripts, sintaxis, orden de carga, datos, assets
-node tools/probar_juego.mjs <escenario> # juega y saca capturas
+node tools/probar_juego.mjs <escenario> # juega y saca capturas (siempre sin sonido)
 node tools/comparar_capturas.mjs       # si el cambio NO debe verse distinto
 ```
+
+Los escenarios con un jugador normal llevan el correo `prueba@celaque.net`
+(cambiarlo con `CORREO=...`) y juegan contra el backend en `API_BASE`: hay que
+tenerlo levantado y con el origen del juego en su `CORS_ORIGINS`. Con
+`PUERTO_WEB=5650` el puerto del juego queda fijo (si no, es al azar entre 5600
+y 5899). Los escenarios con el nombre de pruebas no necesitan backend.

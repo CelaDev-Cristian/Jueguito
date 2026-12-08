@@ -147,10 +147,36 @@ mundos.forEach((m, i) => {
 npcs.forEach((n, i) => (!n.nombre || !Array.isArray(n.dialogo) || !n.dialogo.length) && problemas.push(`NPC ${i + 1} (${n.nombre || "sin nombre"}): falta nombre o diálogo`));
 cueva.forEach((e, i) => (e.preguntas || [e]).forEach((p, k) => revisarPregunta(p, `antivalor ${i + 1} (${e.nombre}), pregunta ${k + 1}`)));
 
-// 4. Nada externo y assets que existen
+// 4. Nada externo y assets que existen. La única excepción es el backend:
+// API_BASE en juego/base/api.js, y el connect-src de index.html tiene que
+// dejarlo pasar (si no, el navegador bloquea cada pedido). Si API_BASE tiene
+// ruta (ej. https://servidor/celaque-api), el connect-src va con la barra final
+// ("https://servidor/celaque-api/"): sin ella el navegador solo permite esa
+// ruta exacta y bloquea /celaque-api/salud. También vale el dominio solo.
+const API_JS = "juego/base/api.js";
+// Las direcciones del backend: API_BASE fija, o API_LOCAL y API_SERVIDOR (el juego elige según dónde se abre)
+const apis = existsSync(join(RAIZ, API_JS)) ? [...leer(API_JS).matchAll(/const API_(?:BASE|LOCAL|SERVIDOR) = "([^"]+)"/g)].map((m) => m[1]) : [];
+const csp = (leer("index.html").match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/) || [])[1] || "";
+const fuentesConnect = ((csp.match(/connect-src\s+([^;]+)/) || [])[1] || "").trim().split(/\s+/).filter(Boolean);
+let permitidasApi = [];
+for (const api of apis) {
+	const origen = /^https?:\/\/[^/]+/.exec(api)?.[0] || api;
+	const tieneRuta = api.length > origen.length && api !== origen + "/";
+	const conBarra = api.endsWith("/") ? api : api + "/";
+	permitidasApi.push(api, conBarra, origen);
+	const valido = fuentesConnect.some((f) => f === origen || f === conBarra || (!tieneRuta && f === api));
+	if (!valido)
+		problemas.push(
+			`index.html: connect-src (${fuentesConnect.join(" ") || "falta"}) no deja llegar a ${api} (${API_JS}): debe incluir ` +
+				(tieneRuta ? `"${conBarra}" (con la barra final) o "${origen}"` : `"${api}"`)
+		);
+}
 for (const s of [...scripts, "index.html", "style.css"].filter((s) => existsSync(join(RAIZ, s)))) {
 	const texto = leer(s);
-	for (const m of texto.matchAll(/https?:\/\/[^\s"'`)]+/g)) problemas.push(`${s}: dirección externa ${m[0]}`);
+	for (const m of texto.matchAll(/https?:\/\/[^\s"'`);]+/g)) {
+		if (permitidasApi.includes(m[0]) && (s === API_JS || s === "index.html")) continue;
+		problemas.push(`${s}: dirección externa ${m[0]}`);
+	}
 	const sinComentarios = texto.replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, "").replace(/^\s*\/\/.*$|\s\/\/.*$/gm, "");
 	for (const m of sinComentarios.matchAll(/assets\/[\w./-]+\.(png|jpg|jpeg|webp|svg|ttf|mp3|ogg|wav)/g)) if (!existsSync(join(RAIZ, m[0]))) problemas.push(`${s}: ${m[0]} no existe`);
 }

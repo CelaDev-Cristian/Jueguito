@@ -31,8 +31,13 @@
 //   recorridos  cruza cada oficina hasta su computadora (captura cada 2 s)
 //   edificios  todos los mundos abiertos: mapa general y cada edificio acercado
 //   correr    8 cuadros de caminar y 8 de correr de cada personaje (recortados al héroe)
-//   cafeteria  mundo extra: se abre tras Proyectos, la ficha va por la calle, el café,
+//   ordenar   Proyectos: se equivoca en una pregunta de ordenar y la completa (con backend:
+//             la respuesta llega sin ids repetidos y la cola queda vacía)
+//   cafeteria  el tutorial, abierto desde el inicio (guía saltada), la ficha va por la calle, el café,
 //             la terraza de Heber y su mayita, corazones guardados y Talento con el teclado
+//   tutorial  la Cafetería como tutorial: Talento con candado hasta hacerlo, cada paso de la
+//             guía (caminar, saltar, agacharse, correr, hablar y el café), la barista que no sirve
+//             antes de tiempo, la tarjeta final y Talento abriéndose en el mapa (sin backend)
 //
 // Variables opcionales: ANCHO, ALTO (pantalla, por defecto 1366x768), DPR
 // (densidad, por defecto 1), MOVIL=1 (pantalla táctil) y ARCHIVO=1 (abre
@@ -59,7 +64,12 @@ const W = Number(process.env.ANCHO || 1366);
 const H = Number(process.env.ALTO || 768);
 const DPR = Number(process.env.DPR || 1);
 const MOVIL = process.env.MOVIL === "1";
-const PUERTO_WEB = 5600 + Math.floor(Math.random() * 300);
+// PUERTO_WEB=5650 lo fija (para que el backend de prueba lo tenga en CORS_ORIGINS)
+const PUERTO_WEB = Number(process.env.PUERTO_WEB) || 5600 + Math.floor(Math.random() * 300);
+// El juego pide correo junto al nombre y, con correo, juega contra el backend
+// (API_BASE en juego/base/api.js): sin backend levantado se queda en "Sin conexión".
+// El nombre de pruebas (Kojima) no llama al backend.
+const CORREO = process.env.CORREO || "prueba@celaque.net";
 const PUERTO_CDP = 9400 + Math.floor(Math.random() * 300);
 const CLAVE = "camino-a-celaque:progreso";
 const FIJO = process.env.RELOJ !== "real";
@@ -70,6 +80,33 @@ mkdirSync(salida, { recursive: true });
 // cambia): reemplaza requestAnimationFrame, setTimeout, performance.now, Date
 // y Math.random por versiones que solo avanzan con window.__avanzar(ms).
 // Las animaciones CSS también se pausan y se adelantan a mano.
+// La música y los efectos siguen corriendo (se prueban igual), pero nada suena.
+const SILENCIO = `(() => {
+	const Base = window.BaseAudioContext || window.AudioContext;
+	const d = Base && Object.getOwnPropertyDescriptor(Base.prototype, "destination");
+	if (d && d.get) {
+		const mudos = new WeakMap();
+		Object.defineProperty(Base.prototype, "destination", {
+			configurable: true,
+			get() {
+				let g = mudos.get(this);
+				if (!g) {
+					g = this.createGain();
+					g.gain.value = 0;
+					g.connect(d.get.call(this));
+					mudos.set(this, g);
+				}
+				return g;
+			},
+		});
+	}
+	const play = HTMLMediaElement.prototype.play;
+	HTMLMediaElement.prototype.play = function () {
+		this.muted = true;
+		return play.apply(this, arguments);
+	};
+})();`;
+
 const RELOJ_FIJO = `(() => {
 	let reloj = 0;
 	let sig = 1;
@@ -159,7 +196,8 @@ if (!navegador) {
 }
 const perfil = join(tmpdir(), `celaque-prueba-${PUERTO_CDP}`);
 const web = spawn(process.platform === "win32" ? "python" : "python3", ["-m", "http.server", String(PUERTO_WEB), "--bind", "127.0.0.1"], { cwd: RAIZ, stdio: "ignore" });
-const chrome = spawn(navegador, ["--headless=new", `--remote-debugging-port=${PUERTO_CDP}`, `--user-data-dir=${perfil}`, "--no-first-run", "--disable-gpu", "about:blank"], { stdio: "ignore" });
+// --mute-audio: la música y los efectos corren igual (se prueban), pero no suenan por los parlantes
+const chrome = spawn(navegador, ["--headless=new", "--mute-audio", `--remote-debugging-port=${PUERTO_CDP}`, `--user-data-dir=${perfil}`, "--no-first-run", "--disable-gpu", "about:blank"], { stdio: "ignore" });
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws;
@@ -253,6 +291,7 @@ async function tecla(key, tipo) {
 const visible = (sel) => evalua(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && !e.hidden && getComputedStyle(e).display !== "none"; })()`);
 const texto = (sel) => evalua(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent`);
 async function conProgreso(datos) {
+	if (datos.nombre && !("correo" in datos)) datos = { ...datos, correo: CORREO };
 	await evalua(`localStorage.setItem(${JSON.stringify(CLAVE)}, ${JSON.stringify(JSON.stringify(datos))})`);
 	await evalua(`localStorage.setItem("camino-a-celaque:ayuda-vista", "1")`); // sin el "Cómo se juega"
 	await cmd("Page.reload");
@@ -453,7 +492,9 @@ const LEER_TALENTO = `(() => {
 const RESPONDER_BIEN = `(() => {
 	const botones = [...document.querySelectorAll("#dialogo-opciones button")];
 	const texto = document.querySelector("#dialogo-texto").textContent;
-	const p = window.PREGUNTAS_CUEVA.flatMap((d) => d.preguntas || [d]).find((q) => q.pregunta === texto && q.opciones.every((o, i) => botones[i] && botones[i].textContent === o));
+	// Cada botón lleva su número delante (span.num-opcion): se compara solo el texto de la opción
+	const sinNumero = (b) => [...b.childNodes].filter((n) => !(n.classList && n.classList.contains("num-opcion"))).map((n) => n.textContent).join("");
+	const p = window.PREGUNTAS_CUEVA.flatMap((d) => d.preguntas || [d]).find((q) => q.pregunta === texto && q.opciones.every((o, i) => botones[i] && sinNumero(botones[i]) === o));
 	if (!p) return false;
 	botones[p.correcta].click();
 	return true;
@@ -590,6 +631,9 @@ try {
 	await cmd("Runtime.enable");
 	await cmd("Log.enable");
 	await cmd("Page.enable");
+	// Siempre en silencio (además de --mute-audio): todo lo que el juego mande a
+	// los parlantes pasa por una ganancia 0 y los <audio> salen con muted.
+	await cmd("Page.addScriptToEvaluateOnNewDocument", { source: SILENCIO });
 	if (FIJO) await cmd("Page.addScriptToEvaluateOnNewDocument", { source: RELOJ_FIJO });
 	if (MOVIL) await cmd("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
 	await cmd("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: DPR, mobile: MOVIL });
@@ -614,6 +658,7 @@ try {
 		}
 		console.log("al cerrar la ayuda, el foco va al campo del nombre:", (await evalua("document.activeElement.id")) === "nombre-jugador");
 		await cmd("Input.insertText", { text: "Prueba" });
+		await evalua(`(() => { const i = document.querySelector("#correo-jugador"); i.value = ${JSON.stringify(CORREO)}; i.dispatchEvent(new Event("input")); })()`);
 		await tecla("Enter");
 		await tecla("Enter");
 		await paso(1300);
@@ -627,7 +672,8 @@ try {
 		await foto("nivel");
 		console.log("hud:", await texto("#hud-texto"));
 	} else if (escenario === "talento") {
-		await conProgreso({ completos: [], nivel: 0, personaje: "chico", nombre: "Prueba" });
+		// Con el tutorial (la Cafetería) ya hecho: si no, Talento tiene candado
+		await conProgreso({ completos: ["Cafetería"], nivel: 0, personaje: "chico", nombre: "Prueba" });
 		await entrarAlMundo(0);
 		await tecla("ArrowRight", "down");
 		await paso(4300);
@@ -640,7 +686,7 @@ try {
 		}
 		await foto("tras-dialogo");
 	} else if (escenario === "cueva") {
-		await conProgreso({ completos: [], nivel: 0, personaje: "chica", nombre: "Prueba" });
+		await conProgreso({ completos: ["Cafetería"], nivel: 0, personaje: "chica", nombre: "Prueba" }); // tutorial hecho
 		await entrarAlMundo(0);
 		console.log("Talento completado (salió al mapa):", await jugarTalento());
 		console.log("progreso:", await evalua(`localStorage.getItem(${JSON.stringify(CLAVE)})`));
@@ -1267,12 +1313,13 @@ try {
 			rmSync(wav, { force: true });
 		}
 	} else if (escenario === "cafeteria") {
-		// La Cafetería (mundo extra): se abre después de Proyectos, la ficha va
-		// por la calle, el café (salto más alto y corazones dorados), la terraza
-		// de Heber con su mayita, y los corazones que pasan de un mundo a otro
+		// La Cafetería (el tutorial, abierta desde el inicio): la ficha va por
+		// la calle, el café (salto más alto y corazones dorados), la terraza de
+		// Heber con su mayita, y los corazones que pasan de un mundo a otro. La
+		// guía del tutorial tiene su propio escenario (tutorial): aquí se salta.
 		await conProgreso({ completos: ["Talento"], nivel: 1, vidas: 2, personaje: "chico", nombre: "Prueba" });
 		const i = await evalua("window.MODULOS.findIndex((m) => m.extra)");
-		console.log("cafetería con candado sin Proyectos:", !(await evalua(`desbloqueado(${i})`)), "· corazones guardados:", await evalua("vidas"), "de", await evalua("vidasMax()"));
+		console.log("cafetería abierta (tutorial):", await evalua(`desbloqueado(${i})`), "· corazones guardados:", await evalua("vidas"), "de", await evalua("vidasMax()"));
 		await foto("mapa-general");
 		await conProgreso({ completos: ["Talento", "Proyectos"], nivel: 2, vidas: 3, personaje: "chico", nombre: "Prueba" });
 		console.log("abierta tras Proyectos:", await evalua(`desbloqueado(${i})`));
@@ -1284,6 +1331,7 @@ try {
 		await paso(3000);
 		await foto("ficha-llego");
 		await entrarAlMundo(i);
+		await evalua("guia.m && (guia.paso = pasosTutorial(guia.m).length - 1, mostrarPasoGuia())"); // directo al paso del café
 		await foto("entrada");
 		console.log("gente al fondo:", await evalua(`gentePara(modulos[${i}]).length`), "· sin lugar:", await evalua(`(gruposFondo(modulos[${i}]), modulos[${i}].oficina.genteFuera)`));
 		// Camina hasta la barra (avanza el diálogo de la barista)
@@ -1306,6 +1354,10 @@ try {
 		await paso(300);
 		await foto("cafe");
 		console.log("café:", await evalua("cafeina > 0"), "· dorados:", await evalua("vidasDoradas"), "· completa:", await evalua(`modulos[${i}].completo`), "· nivel:", await evalua("nivel"));
+		// La tarjeta final del tutorial: Esc se queda en la Cafetería
+		await paso(1500);
+		if (await visible("#tutorial-fin")) await tecla("Escape");
+		await paso(200);
 		// Las pláticas del fondo (temas de la Inducción): cuántos grupos tienen
 		// tema, y escuchar una con E (página por página) y luego otra distinta
 		console.log("grupos con plática:", await evalua(`modulos[${i}].oficina.grupos.filter((g) => g.tema >= 0).length`), "de", await evalua(`modulos[${i}].oficina.grupos.length`), "· temas:", await evalua(`modulos[${i}].oficina.platicas.length`));
@@ -1370,6 +1422,143 @@ try {
 		await tecla(String(correcta + 1));
 		await paso(800);
 		console.log("con el número correcto se cierra la pregunta:", await evalua("estado !== 'pregunta'"));
+	} else if (escenario === "tutorial") {
+		// La Cafetería como tutorial (juego/oficina/tutorial.js): abierta desde
+		// el inicio y, hasta completarla, el Mundo 1 con candado (quien ya
+		// completó algún mundo no queda bloqueado). Adentro, cada paso de la guía
+		// se cumple haciéndolo, la barista no sirve antes de tiempo y la tarjeta
+		// final lleva al mapa con Talento abriéndose. Sin backend: el jugador
+		// normal juega con la conexión saltada en esta prueba (sinServidor) y sin
+		// correo, así que nada llega a ninguna base.
+		const sinServidor = () => evalua("(() => { marcarDesconectado = () => {}; mostrarSinConexion = () => {}; ocultarSinConexion(); conexionAPI = true; })()");
+		const i = await evalua("modulos.findIndex((m) => m.tutorial)");
+		const t1 = await evalua("modulos.findIndex((m) => !m.extra)");
+		await conProgreso({ completos: [], nivel: 0, personaje: "chica", nombre: "Prueba", correo: "" });
+		await sinServidor();
+		const pruebas = await evalua("window.CONFIG_JUEGO.nombrePruebas"); // se lee con la página ya cargada
+		if (!pruebas) throw new Error("config.js sin nombrePruebas: el recorrido del tutorial lo necesita");
+		console.log("nuevo: el mapa abre en el tutorial:", await evalua(`primerPendiente() === ${i} && mapa.sel === ${i}`), "· tutorial abierto:", await evalua(`desbloqueado(${i})`), "· Talento con candado:", !(await evalua(`desbloqueado(${t1})`)), "· el candado pide:", await evalua(`anteriorDe(${t1}).nombre`));
+		console.log("orden de las flechas:", await evalua("ordenMapa().map((k) => modulos[k].nombre).join(' → ')"));
+		await paso(600);
+		await foto("mapa-nuevo");
+		await evalua(`elegirMundo(${t1})`);
+		await paso(300);
+		console.log("aviso al tocar Talento:", await evalua("mapa.mensaje"));
+		await conProgreso({ completos: ["Talento"], nivel: 1, personaje: "chica", nombre: "Prueba", correo: "" });
+		// Con la máquina ocupada la página puede tardar en cargar (igual que en el taller)
+		for (let k = 0; k < 40 && !(await evalua(`typeof modulos !== "undefined" && typeof mapa !== "undefined" && estado === "mapa"`)); k++) await espera(500);
+		console.log("ya jugó antes (Talento completo): Talento abierto:", await evalua(`desbloqueado(${t1})`), "· el mapa abre en:", await evalua("modulos[primerPendiente()].nombre"));
+
+		// El recorrido completo, con el nombre de pruebas (no necesita backend)
+		await conProgreso({ completos: [], nivel: 0, personaje: "chica", nombre: pruebas });
+		await entrarAlMundo(i, "carta");
+		const estadoGuia = () => evalua("JSON.stringify({ paso: guia.paso, accion: pasoGuia() && pasoGuia().accion, fin: guia.fin, x: oficinaActual ? Math.round(heroe.x - oficinaActual.oficina.x0) : null })");
+		const esperarPaso = async (k, limite, cadaVez) => {
+			const t0 = ahora();
+			while (ahora() - t0 < limite && (await evalua("guia.paso")) < k) {
+				if (cadaVez) await cadaVez();
+				await paso(150);
+			}
+			return (await evalua("guia.paso")) >= k;
+		};
+		// Salta si hay un mueble justo adelante (para caminar y correr sin trabarse)
+		const saltarMuebles = async (cerca = 110) => {
+			if (await evalua(`heroeEnSuelo() && oficinaActual.oficina.obstaculos.some((o) => o.x - o.medioAncho - heroe.x > 0 && o.x - o.medioAncho - heroe.x < ${cerca})`)) await tecla("ArrowUp");
+		};
+		console.log("entrada:", await estadoGuia(), "· guía visible:", await visible("#tutorial"), "· dice:", await texto("#tutorial-texto"), "· HUD:", await texto("#hud-texto"));
+		console.log("botones que laten:", await evalua(`[...document.querySelectorAll(".tactil.guia")].map((b) => b.id).join(",") || "ninguno"`), "· tecla marcada:", await evalua(`[...document.querySelectorAll("#ayuda-teclas .guia")].map((p) => p.dataset.accion).join(",") || "ninguna"`));
+		await foto("paso-1-caminar");
+		// 1. Caminar
+		await tecla("ArrowRight", "down");
+		await paso(1900);
+		await foto("paso-1-hecho");
+		console.log("caminar ✓:", await esperarPaso(1, 6000));
+		await tecla("ArrowRight", "up");
+		await paso(100);
+		await foto("paso-2-saltar");
+		// 2. Saltar la planta
+		await tecla("ArrowRight", "down");
+		console.log("saltar ✓:", await esperarPaso(2, 15000, () => saltarMuebles(60)), await estadoGuia());
+		await tecla("ArrowRight", "up");
+		await paso(100);
+		await foto("paso-3-agachar");
+		// 3. Agacharse
+		await tecla("ArrowDown", "down");
+		await paso(250);
+		await foto("agachado");
+		console.log("agachar ✓:", await esperarPaso(3, 4000));
+		await tecla("ArrowDown", "up");
+		await paso(100);
+		await foto("paso-4-correr");
+		// 4. Correr: Q y →, saltando los muebles
+		await tecla("q", "down");
+		await tecla("ArrowRight", "down");
+		console.log("correr ✓:", await esperarPaso(4, 10000, () => saltarMuebles(140)), await estadoGuia());
+		await tecla("ArrowRight", "up");
+		await tecla("q", "up");
+		await paso(100);
+		await foto("paso-5-hablar");
+		// La barista no sirve antes de tiempo
+		await evalua("(() => { const of = oficinaActual.oficina; heroe.x = of.terminalX - 50; heroe.y = 0; heroe.velY = 0; camara = heroe.x - W * 0.55; })()");
+		await paso(700);
+		console.log("en la barra antes de tiempo: sin café:", await evalua("cafeina === 0"), "· aviso:", await evalua("avisos.map((a) => a.texto).join(' | ')"));
+		await foto("barra-antes-de-tiempo");
+		// 5. Hablar: frente a un grupo que platica, E y Enter hasta cerrar
+		await evalua("(() => { const g = oficinaActual.oficina.grupos.find((g) => g.tema >= 0); heroe.x = g.x; heroe.y = 0; heroe.velY = 0; camara = heroe.x - W * 0.4; })()");
+		await paso(400);
+		await tecla("e");
+		await paso(1500);
+		await foto("platica");
+		for (let k = 0; k < 12 && (await visible("#dialogo")); k++) {
+			await tecla("Enter");
+			await paso(300);
+		}
+		console.log("hablar ✓:", await esperarPaso(5, 4000));
+		await foto("paso-6-cafe");
+		// 6. Hasta la barra: el café cierra el tutorial
+		await evalua("(() => { const of = oficinaActual.oficina; heroe.x = of.terminalX - 420; heroe.y = 0; heroe.velY = 0; camara = heroe.x - W * 0.4; })()");
+		await tecla("ArrowRight", "down");
+		const t0 = ahora();
+		while (ahora() - t0 < 15000 && !(await evalua("cafeina > 0"))) {
+			await saltarMuebles(110);
+			await paso(150);
+		}
+		await tecla("ArrowRight", "up");
+		console.log("café:", await evalua("cafeina > 0"));
+		await paso(1800);
+		console.log("tarjeta final:", await visible("#tutorial-fin"), "· guía:", await estadoGuia(), "· botones de la lista:", await evalua("uiGuia.finLista.children.length"));
+		await foto("fin");
+		const xAntes = await evalua("heroe.x");
+		await tecla("ArrowLeft", "down");
+		await paso(500);
+		await tecla("ArrowLeft", "up");
+		console.log("con la tarjeta abierta el héroe no se mueve:", (await evalua("heroe.x")) === xAntes);
+		await tecla("Enter"); // "Ir al mapa" está enfocado
+		await paso(2500);
+		console.log("de vuelta en:", await evalua("estado"), "· guía oculta:", !(await visible("#tutorial")) && !(await visible("#tutorial-fin")));
+
+		// Un jugador normal: con el café se abre Talento en el mapa
+		await conProgreso({ completos: [], nivel: 0, personaje: "chica", nombre: "Prueba", correo: "" });
+		await sinServidor();
+		await evalua(`entrarMundo(${i})`);
+		await paso(1500);
+		await evalua("(() => { guia.paso = pasosTutorial(guia.m).length - 1; mostrarPasoGuia(); const of = oficinaActual.oficina; heroe.x = of.terminalX - 160; heroe.y = 0; heroe.velY = 0; camara = heroe.x - W * 0.5; })()");
+		await tecla("ArrowRight", "down");
+		await paso(1500);
+		await tecla("ArrowRight", "up");
+		await paso(1800);
+		console.log("normal: café:", await evalua("cafeina > 0"), "· Cafetería completa:", await evalua(`modulos[${i}].completo`), "· abre:", await evalua(`modulos[${i}].desbloqueo`), "· nivel:", await evalua("nivel"), "· tarjeta:", await visible("#tutorial-fin"));
+		await tecla("Enter");
+		await paso(2000);
+		await foto("mapa-talento-abriendose");
+		await paso(2500);
+		await foto("mapa-talento-abierto");
+		console.log("Talento abierto:", await evalua(`desbloqueado(${t1})`), "· la ficha va a:", await evalua("modulos[mapa.heroeMundo].nombre"), "· aviso:", await evalua("mapa.mensaje"));
+		console.log("guardado:", await evalua(`localStorage.getItem(${JSON.stringify(CLAVE)})`).then((s) => JSON.stringify(JSON.parse(s).completos)));
+		// Al volver a entrar ya completo: sin guía, la Cafetería de siempre
+		await evalua(`entrarMundo(${i})`);
+		await paso(1500);
+		console.log("ya completo: guía:", await visible("#tutorial"), "· HUD:", await texto("#hud-texto"));
 	} else if (escenario === "facil") {
 		// Modo fácil: el interruptor del mapa y Seguridad sin perder corazones
 		const pruebas = await evalua("window.CONFIG_JUEGO.nombrePruebas");
@@ -1385,10 +1574,30 @@ try {
 		await foto("guias");
 		console.log(`mundo ${i + 1} completado:`, await jugarOficina(240000));
 		console.log("corazones al final:", await evalua("vidas"), "de", await evalua("vidasMax()"));
+	} else if (escenario === "ordenar") {
+		// Proyectos: se equivoca dos veces en una pregunta de ordenar (el mismo paso) y
+		// después la completa. Con el backend levantado, la respuesta final no debe llevar
+		// ids repetidos (el servidor la rechazaría) ni dejar nada en la cola.
+		await conProgreso({ completos: ["Talento"], nivel: 1, personaje: "chico", nombre: "Prueba" });
+		await entrarAlMundo(1);
+		const info = await evalua(`(() => { const ens = oficinaActual.oficina.enemigos; for (let a = 0; a < ens.length; a++) for (let b = 0; b < ens[a].preguntas.length; b++) if (ens[a].preguntas[b].orden) return [a, b, ens[a].preguntas[b].orden.length]; return null; })()`);
+		console.log("pregunta de ordenar (riesgo, pregunta, pasos):", info);
+		await evalua(`(() => { const en = oficinaActual.oficina.enemigos[${info[0]}]; en.preguntaActual = ${info[1]}; abrirPreguntaObra(en); })()`);
+		await paso(200);
+		await evalua(`(() => { const b = [...document.querySelectorAll("#dialogo-opciones button")].find((b) => b.dataset.paso === "1"); b.click(); b.click(); })()`);
+		await paso(700);
+		for (let k = 0; k < info[2]; k++) {
+			await evalua(`[...document.querySelectorAll("#dialogo-opciones button")].find((b) => b.dataset.paso === "${k}").click()`);
+			await paso(100);
+		}
+		await espera(2500);
+		await foto("tras-orden");
+		console.log("sin conexión visible:", await visible("#sin-conexion"));
+		console.log("cola de intentos:", await evalua(`localStorage.getItem("camino-a-celaque:cola-intentos") || "[]"`));
 	} else if (escenario === "correr") {
 		// Un ciclo de correr (y uno de caminar) de cada personaje, cuadro por cuadro
 		for (const personaje of ["chico", "chica"]) {
-			await conProgreso({ completos: [], nivel: 0, personaje, nombre: "Prueba" });
+			await conProgreso({ completos: ["Cafetería"], nivel: 0, personaje, nombre: "Prueba" }); // tutorial hecho
 			await entrarAlMundo(0);
 			await evalua("npcs.forEach((n) => (n.hablado = true))"); // que nadie lo detenga a hablar
 			for (const [modo, correr] of [["camina", false], ["corre", true]]) {

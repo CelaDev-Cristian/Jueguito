@@ -93,13 +93,17 @@ const TRAMOS_MAPA = (() => {
 	const lista = [];
 	const unir = (i, k) => lista.push({ de: i, a: k, puntos: puntosTramo(lugarHeroeMapa(i), lugarHeroeMapa(k)) });
 	const principales = modulos.map((m, i) => i).filter((i) => !modulos[i].extra);
-	if (principales.length) {
+	// Con tutorial (la Cafetería), la calle sale del centro hacia él y de ahí al Mundo 1
+	const tutorial = modulos.findIndex((m) => m.tutorial);
+	const primero = tutorial >= 0 ? tutorial : principales[0];
+	if (primero !== undefined) {
 		const c = { ...CENTRO_MAPA, rx: CENTRO_MAPA.rx * 1.6, ry: CENTRO_MAPA.ry * 1.05 };
-		lista.push({ de: -1, a: principales[0], puntos: puntosTramo(puntaCamino(c), lugarHeroeMapa(principales[0])) });
+		lista.push({ de: -1, a: primero, puntos: puntosTramo(puntaCamino(c), lugarHeroeMapa(primero)) });
 	}
+	if (tutorial >= 0 && principales.length) unir(tutorial, principales[0]);
 	for (let k = 0; k + 1 < principales.length; k++) unir(principales[k], principales[k + 1]);
 	modulos.forEach((m, i) => {
-		const padre = m.extra ? modulos.findIndex((x) => x.nombre === m.abreDespues) : -1;
+		const padre = m.extra && !m.tutorial ? modulos.findIndex((x) => x.nombre === m.abreDespues) : -1;
 		if (padre >= 0) unir(padre, i);
 	});
 	return lista;

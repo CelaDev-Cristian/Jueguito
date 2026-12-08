@@ -7,7 +7,7 @@
          connect-src es la excepción: el backend (juego/base/api.js → API_BASE). Si
          API_BASE cambia al desplegar, esta dirección debe cambiar junto con ella. -->
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src http://127.0.0.1:8000; base-uri 'none'; form-action 'none'">
+          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src https://desarrollo.apps-celaque.net; base-uri 'none'; form-action 'none'">
     <title>Camino a Celaque</title>
     <link rel="stylesheet" href="style.css">
     <script defer src="config.js"></script>
@@ -72,6 +72,7 @@
     <script defer src="juego/oficina/dibujo-taller-ia.js"></script>
     <script defer src="juego/oficina/virus.js"></script>
     <script defer src="juego/oficina/cafeteria.js"></script>
+    <script defer src="juego/oficina/tutorial.js"></script>
     <script defer src="juego/dibujo/coleccionables.js"></script>
     <script defer src="juego/camino/dibujo-letreros.js"></script>
     <script defer src="juego/dibujo/aves.js"></script>
@@ -107,11 +108,34 @@
 
     <!-- Las teclas para mover al personaje, debajo de la barrita (solo con teclado) -->
     <div id="ayuda-teclas" hidden aria-label="Teclas del juego">
-        <p><kbd>←</kbd><kbd>→</kbd> Caminar</p>
-        <p><kbd>↑</kbd><kbd>Espacio</kbd> Saltar</p>
-        <p><kbd>↓</kbd> Agacharse</p>
-        <p><kbd>Q</kbd> Correr</p>
-        <p><kbd>E</kbd> Hablar</p>
+        <!-- data-accion: el tutorial marca la fila del botón que está enseñando (juego/oficina/tutorial.js) -->
+        <p data-accion="caminar"><kbd>←</kbd><kbd>→</kbd> Caminar</p>
+        <p data-accion="saltar"><kbd>↑</kbd><kbd>Espacio</kbd> Saltar</p>
+        <p data-accion="agachar"><kbd>↓</kbd> Agacharse</p>
+        <p data-accion="correr"><kbd>Q</kbd> Correr</p>
+        <p data-accion="hablar"><kbd>E</kbd> Hablar</p>
+    </div>
+
+    <!-- Tutorial (la Cafetería, juego/oficina/tutorial.js): un botón a la vez, arriba -->
+    <div id="tutorial" hidden aria-live="polite">
+        <p id="tutorial-paso"></p>
+        <div class="tutorial-fila">
+            <span id="tutorial-teclas" class="tutorial-teclas"></span>
+            <p id="tutorial-titulo"></p>
+        </div>
+        <p id="tutorial-texto"></p>
+    </div>
+    <div id="tutorial-fin" hidden role="dialog" aria-modal="true" aria-labelledby="tutorial-fin-titulo">
+        <div class="carta tutorial-carta">
+            <div class="cinta-final" aria-hidden="true"></div>
+            <h2 id="tutorial-fin-titulo"></h2>
+            <p id="tutorial-fin-texto"></p>
+            <ul id="tutorial-fin-lista"></ul>
+            <div class="botones">
+                <button id="tutorial-mapa" class="boton boton-grande">Ir al mapa <span class="boton-icono" aria-hidden="true">▶</span></button>
+                <button id="tutorial-seguir" class="boton boton-secundario">Quedarme aquí</button>
+            </div>
+        </div>
     </div>
 
     <!-- Caja de diálogo (el texto se llena desde config.js) -->
@@ -190,7 +214,7 @@
             <p class="ayuda-objetivo"><strong>Tu objetivo:</strong> completar los 6 mundos de tu capacitación y llegar a Celaque.</p>
             <ol class="ayuda-pasos">
                 <li><span class="ayuda-num">1</span><span><strong>Escribe tu nombre</strong> y elige tu personaje en el centro del mapa.</span></li>
-                <li><span class="ayuda-num">2</span><span><strong>Toca un mundo abierto.</strong> Los que tienen candado se abren al terminar el anterior.</span></li>
+                <li><span class="ayuda-num">2</span><span><strong>Empieza por la Cafetería:</strong> ahí aprendes a usar los botones. Los mundos con candado se abren al terminar el anterior.</span></li>
                 <li><span class="ayuda-num">3</span><span><strong>Toca su edificio</strong> para ver de qué trata y entra.</span></li>
                 <li><span class="ayuda-num">4</span><span><strong>Habla con el equipo</strong> (★ es quien te recibe) y responde bien al final del nivel.</span></li>
             </ol>

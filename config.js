@@ -19,6 +19,7 @@ window.CONFIG_JUEGO = {
   velocidadTexto: 45,        // letras por segundo al escribir los diálogos
   preguntasPorModulo: 2,     // cuántas preguntas hace la computadora de cada oficina (módulo)
   nombrePruebas: "Kojima",   // con este nombre se abren todos los mundos y aparecen "Estadísticas" y "Ver bienvenida" (para probar); "" lo apaga
+  superUsuarios: ["James V", "Cristian B"], // estos nombres también entran como Kojima (sin importar mayúsculas, espacios de más ni un punto al final)
 
   /* Un poco de barba en los NPC hombres (cuerpo "chico"); el protagonista
      nunca. sinBarba: quienes no la llevan (se compara el primer nombre, sin
@@ -152,12 +153,22 @@ window.TEMAS_OFICINA = {};
                   "assets/logos/Proyectos.png". Se dibuja SIN deformar
                   (respeta su proporción). Sin logo se ve el recuadro "LOGO".
    - completoAlSalirDeLaCueva: solo para Talento.
-   - extra / abreDespues: (opcionales) un mundo extra, como la Cafetería:
-                  se abre al completar el mundo llamado abreDespues, es
-                  opcional (no sube de nivel ni hace falta para terminar)
-                  y en el mapa lleva una taza en vez de número. Va al final
-                  en index.html; su lugar en el mapa es el 7.º de
-                  LUGARES_MAPA (juego/mapa/dibujo-mapa.js).
+   - extra / abreDespues: (opcionales) un mundo extra: se abre al completar
+                  el mundo llamado abreDespues (sin abreDespues, desde el
+                  inicio), no sube de nivel ni hace falta para la
+                  bienvenida final y en el mapa lleva una taza en vez de
+                  número. Va al final en index.html; su lugar en el mapa
+                  es el 7.º de LUGARES_MAPA (juego/mapa/dibujo-mapa.js).
+   - tutorial:    (opcional, solo un mundo extra: la Cafetería) lo vuelve el
+                  tutorial: abierto desde el inicio y primero en el mapa;
+                  mientras no se complete (y nadie haya completado otro
+                  mundo), el Mundo 1 lleva candado. Lleva { etiqueta,
+                  pasos: [{ accion, titulo, teclado, tactil }], fin: {
+                  titulo, texto, botones: [{ boton, texto }] } }; accion es
+                  "caminar", "saltar", "agachar", "correr", "hablar" o
+                  "cafe" (cómo se cumple cada una: juego/oficina/tutorial.js),
+                  teclado y tactil son el texto de la guía en computadora y
+                  en celular.
    - intro:       lo que dice el compañero que te recibe en la oficina.
    - companero:   (opcional) { nombre: "Ana", cuerpo: "chica" } para el
                   compañero que te recibe. Sin esto: "Equipo de <módulo>".
@@ -232,6 +243,16 @@ window.TEMAS_OFICINA = {};
                          terraza: { nombre, cuerpo, frases: [...] }.
                   fondo: (opcional) true para que todos los personajes del
                          juego conversen al fondo.
+                  azotea: (opcional) true: al aire libre, en una terraza de
+                         noche (cielo, cerros con las luces de la ciudad,
+                         pérgolas con focos, jardineras y piso de deck).
+                  interior: (opcional, con azotea) desde cuántos px de la
+                         entrada es por dentro: una puerta de vidrio y luego
+                         el local (lámparas de papel, columnas con círculos
+                         verdes, cortinas, pantalla y piso de madera clara).
+                         La decoración "acapulco" y "sofa" van bien afuera;
+                         "chiavari" (sillas blancas en fila), "pizarra" y
+                         "plantaAlta", adentro.
                   platicas: (opcional, con fondo) de qué platica cada grupo
                          del fondo: [{ tema, globos: [frases cortas del globo],
                          lineas: [páginas que escuchas al acercarte con E] }].

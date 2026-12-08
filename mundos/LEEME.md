@@ -12,7 +12,7 @@ carpeta. El motor del juego (`juego/`) no se toca.
 | `sharepoint/` | 4 · Plataformas (SharePoint, Outlook, Teams y parámetros de Excel; Torre Atlas: subir la torre de nubes por la licencia y bajársela a Aldo) | `mundo.js`, `tema.js` (documentos a la nube, carpetas, servidor) |
 | `seguridad/` | 5 · Seguridad (Acacias San Ignacio, esquivar virus y anzuelos de phishing y reparar el antivirus) | `mundo.js`, `tema.js` (escudos, lista de chequeo, cámaras) |
 | `ia/` | 6 · IA (Zorzales del Merendón: el taller de prompts, 3 rondas atrapando las piezas de un prompt RICO y esquivando trampas, y después 3 robots) | `mundo.js`, `tema.js` (red de nodos, red neuronal, hologramas) |
-| `cafeteria/` | Extra · Cafetería (opcional, se abre después de Proyectos: café con easter egg, todo el equipo conversando de temas de la Inducción que se escuchan con E, y Eber con música en la terraza) | `mundo.js` (con `oficina.platicas`), `tema.js` (granos y notas, menú, tostadora) |
+| `cafeteria/` | Tutorial · Cafetería (abierta desde el inicio, antes de Talento: la guía de los botones, `tutorial`, y al final el café con su easter egg; todo el equipo conversando de temas de la Inducción que se escuchan con E, y Eber con música en la terraza) | `mundo.js` (con `oficina.platicas`), `tema.js` (granos y notas, menú, tostadora) |
 
 Los mundos extra (`extra: true`) van al final en `index.html`: así no cambian
 el número ni el orden de los demás.
@@ -31,6 +31,20 @@ por el ventanal (`oficina.vista`) y las estaciones del robot y el antivirus
 (`oficina.estacion`) son parte del motor porque las pueden usar varios mundos.
 
 Lo marcado con `✏️ Borrador` todavía debe revisarlo el área responsable.
+
+## Los `id` de la base de datos
+
+Las preguntas y los personajes llevan `id: N, // tbl_pregunta.id` o
+`// tbl_personaje.id`: es su fila en la base del backend. Con él:
+
+- el juego reemplaza el texto local por el de la base (`/catalogo`), si existe;
+- cada respuesta se guarda en el servidor (`/intentos`) a nombre del jugador.
+
+Una pregunta **sin** `id`, o con un `id` que no está en la base, se juega
+igual, pero sus respuestas no llegan al servidor. Al agregar una pregunta o un
+personaje: ponerle un `id` nuevo (que no se repita en ninguna carpeta) y
+agregar su fila en `bd/datos_mundos.sql` del backend. Si se cambia un texto
+aquí, hay que cambiarlo también en la base: si no, gana el de la base.
 
 ## Agregar un mundo nuevo
 
