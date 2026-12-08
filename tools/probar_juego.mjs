@@ -1418,5 +1418,6 @@ try {
 	terminar(errores.length ? 1 : 0);
 } catch (err) {
 	console.error("Falló la prueba:", err.message);
+	if (errores.length) console.error("ERRORES:\n" + errores.join("\n"));
 	terminar(2);
 }

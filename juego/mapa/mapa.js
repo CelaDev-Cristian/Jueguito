@@ -181,9 +181,21 @@ function abrirMapa() {
 	petalos = [];
 	ui.hud.hidden = true;
 	ui.tactiles.hidden = true;
+	ui.btnVolverMapa.hidden = true;
 	ui.victoria.hidden = true;
 	ui.carta.hidden = !mapa.carta;
 	actualizarPanelMapa();
+}
+
+// Botón "◀ Volver al mapa" (esquina, visible dentro de cualquier nivel, en
+// cualquier sub-estado: caminando, en un diálogo, respondiendo o en la
+// terminal). oficinaActual distingue en qué módulo se está sin depender de
+// eso: null en Talento (camino + Cueva), el módulo en las demás oficinas.
+// Deja el módulo tal como está (sin marcarlo completo) y regresa, igual que
+// salir por la puerta de una oficina o cruzar la Cueva en Talento.
+function salirAlMapa() {
+	if (oficinaActual) volverAlMapa(oficinaActual.indice, -1);
+	else if (moduloTalento) volverAlMapa(moduloTalento.indice, -1);
 }
 
 // Al terminar (o salir de) un nivel: el mapa aparece acercado a ese mundo
@@ -208,6 +220,14 @@ function volverAlMapa(i, nuevo) {
 	heroe.moviendo = heroe.corriendo = false;
 	ui.hud.hidden = true;
 	ui.tactiles.hidden = true;
+	// Si se sale a mitad de una pregunta (cueva, obra, torre o terminal de
+	// oficina), hay que cerrar ese cuadro de una vez: si no, queda pegado
+	// encima del mapa (los demás caminos normales ya lo cierran antes de
+	// llegar aquí, así que esto no les cambia nada).
+	ui.opciones.hidden = true;
+	ui.dialogo.hidden = true;
+	ui.terminal.hidden = true;
+	document.body.classList.remove("con-dialogo");
 	estado = "transicion";
 	transicion = { t: 0, dur: 0.9, luego: () => mostrarMapaTras(i, nuevo) };
 }
@@ -235,6 +255,11 @@ function actualizarPanelMapa() {
 	ui.correoEtiqueta.hidden = sesionBloqueada;
 	ui.saludoJugador.hidden = !sesionBloqueada;
 	if (sesionBloqueada) ui.saludoJugador.textContent = `¡Hola, ${nombreJugador}!`;
+	// "¡Iniciar juego!" la primera vez (nombre/correo recién escritos); ya con
+	// sesión, "Seguir jugando" y manda al mismo mundo donde vas. Con todo
+	// completo no hace falta: ahí ya está el botón de la constancia/repaso.
+	ui.btnEmpezarAhora.hidden = todosCompletos();
+	ui.btnEmpezarAhoraTexto.textContent = sesionBloqueada ? "Seguir jugando" : "¡Iniciar juego!";
 	const general = mapa.foco < 0 && mapa.zObjetivo === 0;
 	ui.panel.classList.toggle("oculto", !general);
 	ui.mapaAyuda.hidden = !general;
@@ -347,6 +372,21 @@ async function elegirMundo(i) {
 	mapa.foco = i;
 	mapa.zObjetivo = 1;
 	actualizarPanelMapa();
+}
+
+// Acerca el mapa a un mundo (mismas validaciones que elegirMundo: nombre,
+// correo, conexión, alta del jugador) y, si no hubo problema, abre de una
+// vez su carta — como si también se hubiera tocado el edificio. Lo usan el
+// botón "Iniciar juego" y el avance automático al desbloquear un mundo.
+async function avanzarAMundo(i) {
+	await elegirMundo(i);
+	if (sesionBloqueada && mapa.foco === i) abrirCarta(i);
+}
+
+// Botón "Iniciar juego": el mismo avance, pero al primer mundo pendiente —
+// atajo para quien recién escribe su nombre y correo.
+function empezarPrimerMundo() {
+	avanzarAMundo(primerPendiente());
 }
 
 function alejarMapa() {
@@ -482,8 +522,13 @@ function actualizarMapa(dt) {
 			sonar("abrir");
 		}
 		if (mapa.abrirT >= 1.8) {
-			// La ficha va al mundo nuevo (a un extra no: es opcional)
-			if (!modulos[mapa.abriendo].extra) mapa.sel = mapa.heroeMundo = mapa.abriendo;
+			// La ficha va al mundo nuevo y de una vez se acerca y abre su
+			// carta, lista para solo darle "Entrar al módulo" (a un extra no:
+			// es opcional, se queda en el mapa general)
+			if (!modulos[mapa.abriendo].extra) {
+				mapa.sel = mapa.heroeMundo = mapa.abriendo;
+				avanzarAMundo(mapa.abriendo);
+			}
 			mapa.abriendo = -1;
 		}
 	} else if (mapa.porAbrir.length && mapa.foco < 0) {

@@ -75,6 +75,8 @@ window.MODULOS.push({
         nombre: "La caseta de solicitudes",
         tema: "Emitir la solicitud en Wrike",
         escena: "caseta",
+        enemigoX: 2000, // zona más larga: caben los 4 rótulos de las capturas, lejos del compañero y del riesgo
+
         // Los compañeros de cada zona tienen nombres genéricos (✏️ se pueden cambiar por personas del equipo)
         companero: {
           id: 13, // tbl_personaje.id

@@ -29,6 +29,7 @@ function guardarEstadisticas(d) {
 
 // fallo = false: la pregunta salió en pantalla; true: la respondieron mal
 function anotarPregunta(modulo, pregunta, fallo) {
+	anotarResumenSesion(modulo, pregunta, fallo);
 	if (modoPruebas()) return;
 	const d = leerEstadisticas();
 	const clave = `${modulo}|${pregunta}`;
@@ -36,6 +37,36 @@ function anotarPregunta(modulo, pregunta, fallo) {
 	if (fallo) q.fallos++;
 	else q.vistas++;
 	guardarEstadisticas(d);
+}
+
+// ---------- Resumen de la sesión ----------
+// A diferencia de leerEstadisticas() (el historial de todo lo jugado en
+// este navegador), esto es solo de la partida actual: lo que se muestra
+// en el resumen final de cada módulo (ver juego/interfaz/repaso.js). No
+// se guarda en localStorage, se pierde si se recarga la página.
+const resumenSesion = {}; // { [modulo]: { claves: Set, falladas: Set, fallos: 0 } }
+
+function anotarResumenSesion(modulo, pregunta, fallo) {
+	const r = resumenSesion[modulo] || (resumenSesion[modulo] = { claves: new Set(), falladas: new Set(), fallos: 0 });
+	if (fallo) {
+		r.falladas.add(pregunta);
+		r.fallos++;
+	} else {
+		r.claves.add(pregunta);
+	}
+}
+
+// vistas: preguntas distintas que salieron; aPrimera: de esas, cuántas
+// nunca se contestaron mal; fallos: intentos equivocados en total.
+function resumenModulo(modulo) {
+	const r = resumenSesion[modulo];
+	if (!r) return { vistas: 0, aPrimera: 0, fallos: 0 };
+	const vistas = r.claves.size;
+	let aPrimera = 0;
+	r.claves.forEach((p) => {
+		if (!r.falladas.has(p)) aPrimera++;
+	});
+	return { vistas, aPrimera, fallos: r.fallos };
 }
 
 function anotarInduccionTerminada() {

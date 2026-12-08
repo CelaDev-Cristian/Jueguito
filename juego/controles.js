@@ -21,15 +21,14 @@ window.addEventListener("keydown", (e) => {
 		if (e.key === "Escape") cerrarColeccion();
 		return;
 	}
-	// Preguntas (antivalores de Talento, computadora de la oficina y repaso
-	// final): se responde con 1, 2, 3..., o se baja y sube con ↑ ↓ (o W, S)
-	// y se elige con Enter; también con clic
+	// Preguntas (antivalores de Talento y computadora de la oficina): se
+	// responde con 1, 2, 3..., o se baja y sube con ↑ ↓ (o W, S) y se elige
+	// con Enter; también con clic
 	// Las preguntas de los riesgos de la obra y la fábrica tienen su propio
 	// listener (juego/oficina/obra.js): si también se respondieran aquí, una
 	// tecla equivocada contaría dos veces y quitaría 2 corazones
 	const preguntaDeObra = typeof preguntaObra !== "undefined" && preguntaObra.enemigo;
-	const opcionesAbiertas =
-		estado === "pregunta" && !ui.opciones.hidden ? ui.opciones : estado === "terminal" ? ui.terminalOpciones : estado === "repaso" ? uiRepaso.opciones : null;
+	const opcionesAbiertas = estado === "pregunta" && !ui.opciones.hidden ? ui.opciones : estado === "terminal" ? ui.terminalOpciones : null;
 	if (opcionesAbiertas) {
 		if (/^[1-9]$/.test(e.key)) {
 			if (preguntaDeObra) return; // la responde obra.js
@@ -180,6 +179,9 @@ btnFacil.addEventListener("click", () => {
 	sonar(ajustes.facil ? "acierto" : "dialogo");
 });
 
+// Resumen final (repaso.js): "Continuar" lleva a la tarjeta de bienvenida
+uiRepaso.continuar.addEventListener("click", cerrarRepaso);
+
 // Constancia (repaso.js): desde la bienvenida o, ya completo, desde el mapa
 // (quitan el foco: si no, el siguiente Enter del mapa volvería a imprimir)
 $("btn-constancia").addEventListener("click", imprimirConstancia);
@@ -236,6 +238,7 @@ function restaurarBotonReinicio() {
 	ui.reiniciarProgreso.textContent = "↻ Empezar de cero";
 }
 ui.btnAyuda.addEventListener("click", abrirAyuda);
+ui.btnVolverMapa.addEventListener("click", salirAlMapa);
 $("ayuda-cerrar").addEventListener("click", cerrarAyuda);
 ui.ayuda.addEventListener("click", (e) => {
 	if (e.target === ui.ayuda) cerrarAyuda();
@@ -260,10 +263,12 @@ ui.correoJugador.addEventListener("input", () => {
 	correoJugador = ui.correoJugador.value.trim();
 	ui.correoEtiqueta.classList.remove("falta");
 	guardarProgreso();
+	actualizarPanelMapa();
 });
 ui.correoJugador.addEventListener("blur", () => {
 	if (pareceCorreo(correoJugador)) crearJugadorAPI();
 });
+ui.btnEmpezarAhora.addEventListener("click", empezarPrimerMundo);
 ui.sinConexionReintentar.addEventListener("click", reintentarConexion);
 $("btn-mapa-volver").addEventListener("click", alejarMapa);
 ui.cartaEntrar.addEventListener("click", () => entrarMundo(mapa.foco));

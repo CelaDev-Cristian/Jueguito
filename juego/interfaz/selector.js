@@ -62,6 +62,7 @@ function dibujarVistasPrevias() {
 function mostrarControlesNivel() {
 	ui.hud.hidden = false;
 	ui.tactiles.hidden = !esTactil;
+	ui.btnVolverMapa.hidden = false;
 }
 
 function reiniciarHeroe() {
@@ -151,9 +152,6 @@ function ganar() {
 		ui.victoriaModulos.appendChild(li);
 	});
 	ui.victoriaFecha.textContent = fechaLarga(new Date());
-	const repaso = $("victoria-repaso");
-	repaso.textContent = textoRepaso(leerConstancia());
-	repaso.hidden = !repaso.textContent;
 	sonar("victoria");
 	setTimeout(() => {
 		ui.victoria.hidden = false;

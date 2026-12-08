@@ -7,7 +7,7 @@
 
 // Cambiar esta URL al desplegar el backend en otro lado (y el connect-src del
 // Content-Security-Policy en index.html, que debe permitir esta misma dirección).
-const API_BASE = "https://desarrollo.apps-celaque.net/celaque-api";
+const API_BASE = "http://127.0.0.1:8000";
 
 const CLAVE_JUGADOR_API = "camino-a-celaque:jugador-api";
 const CLAVE_COLA_INTENTOS = "camino-a-celaque:cola-intentos";
@@ -92,6 +92,10 @@ async function verificarSalud() {
 // Crea (o recupera) al jugador en el servidor a partir de su correo. Devuelve
 // true si quedó listo para jugar (o si es el nombre de pruebas, que no
 // depende del servidor).
+let jugadorCreando = null; // si ya hay un POST /jugadores en vuelo, lo reusa en vez de mandar
+// otro: el blur del campo de correo y el botón "Iniciar juego" pueden
+// llamar a crearJugadorAPI() casi al mismo tiempo, y dos POST con el mismo
+// correo chocan con la restricción única en el servidor (ver UQ_jugador_correo).
 async function crearJugadorAPI() {
 	if (modoPruebas()) return true;
 	if (!correoJugador) return false;
@@ -101,14 +105,22 @@ async function crearJugadorAPI() {
 		marcarConectado();
 		return true;
 	}
-	const resp = await llamarAPI(`${API_BASE}/jugadores`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ correo: correoJugador, nombre: nombreJugador || "Sin nombre" }),
-	});
-	if (!resp || !resp.ok) return false; // sin conexión, o correo rechazado por el servidor
-	guardarJugadorAPI(await resp.json());
-	return true;
+	if (jugadorCreando) return jugadorCreando;
+	jugadorCreando = (async () => {
+		const resp = await llamarAPI(`${API_BASE}/jugadores`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ correo: correoJugador, nombre: nombreJugador || "Sin nombre" }),
+		});
+		if (!resp || !resp.ok) return false; // sin conexión, o correo rechazado por el servidor
+		guardarJugadorAPI(await resp.json());
+		return true;
+	})();
+	try {
+		return await jugadorCreando;
+	} finally {
+		jugadorCreando = null;
+	}
 }
 
 // Trae una sola vez el catálogo (ids de preguntas/respuestas) y arma un mapa

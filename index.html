@@ -7,7 +7,7 @@
          connect-src es la excepción: el backend (juego/base/api.js → API_BASE). Si
          API_BASE cambia al desplegar, esta dirección debe cambiar junto con ella. -->
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src https://desarrollo.apps-celaque.net; base-uri 'none'; form-action 'none'">
+          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src http://127.0.0.1:8000; base-uri 'none'; form-action 'none'">
     <title>Camino a Celaque</title>
     <link rel="stylesheet" href="style.css">
     <script defer src="config.js"></script>
@@ -166,6 +166,9 @@
             <span>Tu correo</span>
             <input id="correo-jugador" type="email" maxlength="120" autocomplete="off" spellcheck="false" placeholder="tu.correo@celaque.com">
         </label>
+        <!-- Atajo directo al mundo donde vas (juego/mapa/mapa.js → empezarPrimerMundo): "¡Iniciar juego!"
+             la primera vez, "Seguir jugando" si ya tenías sesión -->
+        <button id="btn-empezar-ahora" class="boton boton-chico" hidden><span id="btn-empezar-ahora-texto">¡Iniciar juego!</span> <span class="boton-icono" aria-hidden="true">▶</span></button>
         <!-- Para quien no juega seguido (juego/base/ajustes.js) -->
         <button id="btn-facil" class="interruptor" role="switch" aria-checked="false">
             <span class="interruptor-riel" aria-hidden="true"><span class="interruptor-bola"></span></span>
@@ -177,6 +180,8 @@
 
     <!-- Cómo se juega: se abre sola la primera vez -->
     <button id="btn-ayuda" class="boton boton-secundario boton-chico" aria-haspopup="dialog">? Cómo se juega</button>
+    <!-- Dentro de un nivel: volver al mapa sin tener que llegar a la salida (juego/mapa/mapa.js → salirAlMapa) -->
+    <button id="btn-volver-mapa" class="boton boton-secundario boton-chico" hidden>◀ Volver al mapa</button>
     <div id="ayuda" hidden role="dialog" aria-modal="true" aria-labelledby="ayuda-titulo">
         <div class="carta ayuda-carta">
             <div class="cinta-final" aria-hidden="true"></div>
@@ -268,7 +273,6 @@
             <p id="victoria-nombre" class="final-nombre"></p>
             <p id="victoria-texto"></p>
             <ul id="victoria-modulos" class="final-modulos"></ul>
-            <p id="victoria-repaso" class="final-repaso"></p>
             <p class="lema">Tú lo sueñas, juntos lo construimos.</p>
             <p id="victoria-fecha" class="final-fecha"></p>
             <div class="botones">
@@ -280,17 +284,15 @@
         </div>
     </div>
 
-    <!-- Repaso final: una pregunta de cada módulo antes de la bienvenida -->
+    <!-- Resumen final: cómo le fue en cada módulo, antes de la bienvenida -->
     <div id="repaso" hidden role="dialog" aria-modal="true" aria-labelledby="repaso-titulo">
         <div class="carta repaso-carta">
             <div class="cinta-final" aria-hidden="true"></div>
             <div class="espacio-logo logo-celaque" data-logo="assets/logos/celaque-horizontal-verde-profundo.png" role="img" aria-label="Celaque">LOGO</div>
-            <p class="repaso-pre">Repaso final</p>
-            <h2 id="repaso-titulo">¿Estás listo?</h2>
-            <p class="repaso-datos"><span id="repaso-modulo"></span> · <span id="repaso-progreso"></span></p>
-            <p id="repaso-pregunta"></p>
-            <div id="repaso-opciones"></div>
-            <p id="repaso-pista"></p>
+            <p class="repaso-pre">Resumen</p>
+            <h2 id="repaso-titulo">Así te fue en cada módulo</h2>
+            <ul id="repaso-resumen" class="repaso-lista"></ul>
+            <button id="repaso-continuar" class="boton boton-grande">Continuar <span class="boton-icono" aria-hidden="true">▶</span></button>
         </div>
     </div>
 
@@ -335,7 +337,6 @@
         <h1 id="constancia-nombre"></h1>
         <p class="constancia-texto">por completar los módulos de su capacitación como miembro del equipo de Celaque:</p>
         <ul id="constancia-modulos"></ul>
-        <p id="constancia-repaso"></p>
         <p class="constancia-lema">Tú lo sueñas, juntos lo construimos.</p>
         <p id="constancia-fecha"></p>
     </section>

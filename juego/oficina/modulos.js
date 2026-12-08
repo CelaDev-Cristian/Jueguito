@@ -211,8 +211,9 @@ function companeroOficina(d, i, k, x0, lugares) {
 }
 // ---------- Obra al aire libre (Proyectos) ----------
 const esObra = (d) => !!(d.oficina && d.oficina.exterior && (d.oficina.zonas || []).length);
-// Dónde está el riesgo de una zona y cuánto mide: la zona de la zanja es más larga, las demás miden OBRA.ancho
-const enemigoXObra = (z) => (z.peligro && z.peligro.tipo === "zanja" ? OBRA.zanja.desde + OBRA.zanja.largo + OBRA.zanja.despues : OBRA.enemigo);
+// Dónde está el riesgo de una zona y cuánto mide: la zona de la zanja es más larga, igual que una con
+// zonas[].enemigoX propio (ej. la caseta, para que quepan sus rótulos); las demás miden OBRA.ancho
+const enemigoXObra = (z) => (z.peligro && z.peligro.tipo === "zanja" ? OBRA.zanja.desde + OBRA.zanja.largo + OBRA.zanja.despues : z.enemigoX || OBRA.enemigo);
 const anchoZonaObra = (z) => enemigoXObra(z) + (OBRA.ancho - OBRA.enemigo);
 function inicioZonaObra(d, x0, k) {
 	let x = x0 + OBRA.entrada;
@@ -306,12 +307,17 @@ const modulos = MODULOS_DATOS.map((d, i) => {
 	const largo = obra ? OBRA.entrada + d.oficina.zonas.reduce((suma, z) => suma + anchoZonaObra(z), 0) + OBRA.final : (d.oficina && d.oficina.largo) || LARGO_OFICINA;
 	const estirar = largo / LARGO_OFICINA;
 	const lugares = lugaresCompaneros(cuantos).map((l) => Math.round(l * estirar));
+	// Con una torre de nubes (mundo.js → mision.a.nube, ver mision.js), nada de muebles ni decoración
+	// cerca de su hueco en el techo (CENTRO_TORRE): se vería atravesado por las nubes y estorbaría la vista
+	const torreNubes = !!(d.mision && d.mision.a && d.mision.a.nube);
+	const RADIO_SIN_TORRE = 500;
+	const lejosDeTorre = (x) => !torreNubes || Math.abs(x - (x0 + CENTRO_TORRE)) > RADIO_SIN_TORRE;
 	// Muebles propios (mundo.js → oficina.muebles, ej. la Cafetería), o los de oficina
 	const tiposMuebles = ((d.oficina && d.oficina.muebles) || []).filter((t) => MUEBLES[t]);
 	const obstaculos = POSICIONES_MUEBLES.map((dist, k) => {
 		const tipo = tiposMuebles.length ? tiposMuebles[k % tiposMuebles.length] : ORDEN_MUEBLES[(k + i * 3) % ORDEN_MUEBLES.length];
 		return { x: x0 + Math.round(dist * estirar), tipo, ...MUEBLES[tipo] };
-	});
+	}).filter((o) => lejosDeTorre(o.x));
 	// Terraza alta (mundo.js → oficina.terraza: sobre qué mueble, del 1 al 7):
 	// una plataforma que se atraviesa desde abajo, como los andamios. Desde
 	// el mueble no se alcanza con un salto normal: hace falta el café.
@@ -345,7 +351,9 @@ const modulos = MODULOS_DATOS.map((d, i) => {
 			obstaculos: obra ? obstaculosObra(d, x0) : obstaculos,
 			terraza,
 			// Decoración propia (mundo.js → oficina.decoracion, en el mismo orden), o la de oficina; la obra no lleva
-			decoracion: obra ? [] : DECORACION_OFICINA.map((o, k) => ({ x: x0 + Math.round(o.d * estirar), tipo: ((d.oficina && d.oficina.decoracion) || [])[k] || o.tipo })),
+			decoracion: obra
+				? []
+				: DECORACION_OFICINA.map((o, k) => ({ x: x0 + Math.round(o.d * estirar), tipo: ((d.oficina && d.oficina.decoracion) || [])[k] || o.tipo })).filter((o) => lejosDeTorre(o.x)),
 			azotea: !!(d.oficina && d.oficina.azotea), // al aire libre: cielo, ciudad y pérgola (cafeteria.js)
 			// Obra al aire libre (Proyectos) y fábrica (Procesos): sus zonas y los riesgos que cierran el paso (obra.js)
 			exterior: obra,

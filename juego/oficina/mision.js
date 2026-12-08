@@ -141,9 +141,8 @@ function reiniciarMision(mi) {
 	actualizarEstadoNubes(mi, 0);
 }
 
-// La celda del paracaídas: una plataforma aparte, al lado de la nube de la cima, que aparece
-// cuando recoges la licencia (ver ponerParacaidas)
-const COLUMNA_CELDA = 215; // a la derecha del centro de la torre
+// La celda del paracaídas: en el mismo lugar que la nube de la cima (donde está la
+// licencia), pero no se puede usar hasta recogerla (ver ponerParacaidas)
 const celdaActiva = (mi) => !!mi.celda && mi.paso === "llevar";
 
 // Dónde va cada nube (y A) según el reloj y la escala de la pantalla
@@ -151,7 +150,7 @@ const xNube = (mi, n) => mi.cx + (n.col + Math.sin(mi.reloj * VUELTA_NUBES + n.f
 function colocarNubes(mi) {
 	for (const n of mi.nubes) n.x = xNube(mi, n);
 	if (mi.nubes.length) mi.aX = mi.nubes[mi.nubes.length - 1].x;
-	if (mi.celda) mi.celda.x = mi.cx + COLUMNA_CELDA * S;
+	if (mi.celda) mi.celda.x = mi.aX;
 }
 
 // Alturas de las nubes que hay en x (para pararse encima; ver alturasPlataformaEn)
@@ -211,7 +210,7 @@ function moverNubesMision(mi, dt) {
 	}
 	if (mi.nubes.length) mi.aX = mi.nubes[mi.nubes.length - 1].x;
 	if (mi.celda) {
-		mi.celda.x = mi.cx + COLUMNA_CELDA * S;
+		mi.celda.x = mi.aX;
 		mi.celda.vis += ((celdaActiva(mi) ? 1 : 0) - mi.celda.vis) * Math.min(1, dt * 6); // aparece con suavidad
 	}
 	// Halcones: van y vienen de lado a lado de la torre
@@ -261,8 +260,11 @@ function vigilarTorre(mi) {
 		return;
 	}
 	let n = mi.nubes.find((n) => n.activa && n.alto === heroe.y && sobreNube(n, heroe.x));
+	// Solo cuenta como caída si el último apoyo era una nube: bajarse de un
+	// mueble de la oficina (más bajo que un salto entre nubes) no es "caerse"
+	const apoyadoEnNube = mi.nubes.some((x) => x.activa && x.alto === mi.apoyo);
 	const nubeAntes = mi.nubes.find((x) => x.activa && x.alto === mi.apoyo) || mi.nubes.find((x) => x.etapa >= 0 && x.alto === mi.control);
-	if (heroe.y < mi.apoyo - PASO_NUBES / 2 && modoFacil() && nubeAntes) {
+	if (apoyadoEnNube && heroe.y < mi.apoyo - PASO_NUBES / 2 && modoFacil() && nubeAntes) {
 		// Modo fácil (ajustes.js): tu brillo te devuelve a la nube de donde caíste
 		heroe.x = nubeAntes.x;
 		heroe.y = nubeAntes.alto;
@@ -270,7 +272,7 @@ function vigilarTorre(mi) {
 		n = nubeAntes;
 		lanzarChispas(heroe.x, heroe.y + 60, 14, ["#ffd23f", "#fff1c1", COLORES.blanco]);
 		avisos.push({ texto: "¡Tu brillo te devolvió a la nube!", t: 0 });
-	} else if (heroe.y < mi.apoyo - PASO_NUBES / 2) {
+	} else if (apoyadoEnNube && heroe.y < mi.apoyo - PASO_NUBES / 2) {
 		mi.caidas = (mi.caidas || 0) + 1;
 		sonar("caida");
 		avisos.push({ texto: "¡Te caíste! Vuelve a subir", t: 0 });
@@ -447,13 +449,20 @@ function dibujarNubeMision(x, arriba, medio, n) {
 	}
 	if (n && n.plataformas === "celdas") return dibujarCeldaMision(x, arriba, medio);
 	// Etapa "colores": las nubes alternan dos tintes (como los dos sitios de la lámina de intranets)
-	const tinte = n && n.plataformas === "colores" && n.tinte ? mezclar(COLORES.blanco, "#e07a2f", 0.45) : mezclar(COLORES.blanco, COLORES.verdeInstitucional, 0.3);
+	const tinte = n && n.plataformas === "colores" && n.tinte ? mezclar(COLORES.blanco, "#e07a2f", 0.45) : mezclar(COLORES.blanco, COLORES.verdeInstitucional, 0.55);
 	ctx.fillStyle = "rgba(4,37,35,0.10)"; // sombrita abajo
 	ctx.beginPath();
 	ctx.ellipse(x, arriba + 26 * S, medio * 0.9, 9 * S, 0, 0, Math.PI * 2);
 	ctx.fill();
+	const puffs = [[-0.62, 8, 20], [-0.25, 4, 27], [0.15, 2, 30], [0.55, 7, 22], [0, 14, 22]];
+	// Silueta verde institucional un poco más grande, debajo de todo: así se
+	// distingue bien de las nubes del ventanal (que no llevan este borde)
+	ctx.fillStyle = COLORES.verdeInstitucional;
+	for (const [dx, dy, r] of puffs) circulo(x + dx * medio, arriba + dy * S, (r + 4) * S);
+	rectRedondo(x - medio - 4 * S, arriba - 4 * S, medio * 2 + 8 * S, 22 * S + 8 * S, 9 * S);
+	ctx.fill();
 	ctx.fillStyle = COLORES.blanco;
-	for (const [dx, dy, r] of [[-0.62, 8, 20], [-0.25, 4, 27], [0.15, 2, 30], [0.55, 7, 22], [0, 14, 22]]) circulo(x + dx * medio, arriba + dy * S, r * S);
+	for (const [dx, dy, r] of puffs) circulo(x + dx * medio, arriba + dy * S, r * S);
 	// Panza verde clarito: se distingue de las nubes del ventanal
 	ctx.fillStyle = tinte;
 	rectRedondo(x - medio, arriba + 8 * S, medio * 2, 14 * S, 7 * S);

@@ -350,6 +350,16 @@ input[type="text"] {
 	z-index: 9;
 }
 
+/* Mismo lugar que "↻ Empezar de cero": nunca se ven los dos a la vez (ese es
+   solo del mapa; este, solo dentro de un nivel). Arriba a la izquierda ya
+   está ocupado en el nivel por la barrita del jugador (#barra-jugador). */
+#btn-volver-mapa {
+	position: fixed;
+	top: 72px;
+	right: 16px;
+	z-index: 9;
+}
+
 #ayuda {
 	position: fixed;
 	inset: 0;
@@ -470,6 +480,10 @@ input[type="text"] {
 @media (max-width: 1000px) {
 	#btn-reiniciar-progreso {
 		top: 14px; /* el sonido baja a la fila de la barrita del jugador */
+	}
+
+	#btn-volver-mapa {
+		top: 14px; /* mismo motivo: el sonido se corre a la fila de abajo */
 	}
 }
 
@@ -1694,15 +1708,7 @@ body.con-dialogo #controles-tactiles {
 	font-weight: 400;
 }
 
-/* ---------- Final: resultado del repaso y ayuda para el PDF ---------- */
-.final-repaso {
-	margin: 0;
-	padding: 8px 16px;
-	border-radius: 12px;
-	background: var(--cel-fondo-verde-claro);
-	font-weight: 700;
-}
-
+/* ---------- Final: ayuda para el PDF ---------- */
 .final-ayuda {
 	margin: 0;
 	font-size: 0.85rem;
@@ -1752,73 +1758,40 @@ body.con-dialogo #controles-tactiles {
 	font-weight: 700;
 }
 
-.repaso-datos {
-	margin: 0;
-	font-weight: 400;
-	color: var(--cel-verde-institucional);
-}
-
-#repaso-pregunta {
-	margin: 0;
-	font-size: 1.2rem;
-	font-weight: 700;
-	line-height: 1.35;
-}
-
-#repaso-opciones {
+.repaso-lista {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 8px;
 	width: 100%;
+	margin: 4px 0;
+	padding: 0;
+	list-style: none;
+	text-align: left;
 }
 
-.opcion-repaso {
+.repaso-fila {
 	display: flex;
 	align-items: center;
-	gap: 14px;
-	min-height: 56px;
+	justify-content: space-between;
+	gap: 12px;
 	padding: 10px 16px;
-	border: 2px solid var(--cel-verde-institucional);
-	border-radius: 14px;
-	background: var(--cel-blanco);
-	color: var(--cel-verde-profundo);
-	font: inherit;
-	font-size: 1.05rem;
-	font-weight: 400;
-	text-align: left;
-	cursor: var(--cursor-mano);
-	transition: transform 0.1s, background 0.1s;
-}
-
-.opcion-repaso .num-pc {
-	background: var(--cel-verde-profundo);
-	color: var(--cel-blanco);
-}
-
-.opcion-repaso:hover:not(:disabled),
-.opcion-repaso:focus-visible {
-	transform: translateX(4px);
+	border-radius: 12px;
 	background: var(--cel-fondo-verde-claro);
-	outline: none;
+	color: var(--cel-verde-profundo);
 }
 
-.opcion-repaso.correcta {
+.repaso-fila.perfecto {
 	background: var(--cel-verde-institucional);
 	color: var(--cel-blanco);
 }
 
-.opcion-repaso.incorrecta {
-	border-color: var(--cel-gris-claro);
-	color: var(--cel-gris-claro);
-	text-decoration: line-through;
-	cursor: var(--cursor);
+.repaso-fila-nombre {
+	font-weight: 700;
 }
 
-#repaso-pista {
-	margin: 0;
-	min-height: 1.4em;
-	font-weight: 700;
-	color: var(--cel-verde-institucional);
+.repaso-fila-datos {
+	font-size: 0.9rem;
+	opacity: 0.9;
 }
 
 @media (max-height: 640px) {
@@ -1983,12 +1956,6 @@ body.con-dialogo #controles-tactiles {
 		border-radius: 999px;
 		font-size: 11pt;
 		font-weight: 400;
-	}
-
-	#constancia-repaso {
-		margin: 0;
-		font-size: 12pt;
-		font-weight: 700;
 	}
 
 	.constancia-lema {

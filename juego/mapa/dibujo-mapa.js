@@ -435,7 +435,10 @@ function dibujarEdificioMapa(bx, by, m, i, apagado, acercado) {
 		dibujarHalo(m.fotoImg, bx - w / 2, by - h, w, h, 1 - apagado, acercado);
 		ctx.save();
 		ctx.imageSmoothingQuality = "high"; // la foto se achica mucho: sin esto se ve granulada
-		if (apagado > 0) ctx.filter = `grayscale(${apagado.toFixed(2)}) brightness(${(1 - 0.15 * apagado).toFixed(2)})`;
+		// Con candado se ve bien apagado: gris total, bastante más oscuro y sin
+		// contraste (las fotos reales ya vienen en tonos grisáceos, así que el
+		// gris solo no basta para que se note el bloqueo)
+		if (apagado > 0) ctx.filter = `grayscale(${apagado.toFixed(2)}) brightness(${(1 - 0.4 * apagado).toFixed(2)}) contrast(${(1 - 0.2 * apagado).toFixed(2)})`;
 		ctx.drawImage(foto, bx - w / 2, by - h, w, h);
 		ctx.restore();
 		return;
@@ -493,7 +496,7 @@ function dibujarEdificioMapa(bx, by, m, i, apagado, acercado) {
 // La Cafetería (mundo extra, sin foto): la torre de Astria con su logo y,
 // arriba, la azotea con pérgola, focos, plantas y Eber con su parlante
 function dibujarCafeteriaMapa(bx, by, m, apagado, acercado) {
-	const gris = (c, k = 0.7) => mezclar(c, "#a2a6a5", apagado * k);
+	const gris = (c, k = 0.85) => mezclar(c, "#a2a6a5", apagado * k);
 	const w = 120;
 	const h = 175;
 	const top = by - h;
@@ -783,10 +786,23 @@ function dibujarMundoMapa(q, m, i) {
 	const apagado = apagadoMundo(i);
 	const acercado = mapa.foco === i ? suave(0.6, 1, mapa.z) : 0;
 	if (mapa.hover === i || (mapa.sel === i && mapa.foco < 0)) {
+		// El brillo fuerte es solo para el mundo actual sin completar: uno ya
+		// completado no lo lleva, aunque el puntero esté encima o haya quedado
+		// seleccionado — así no se confunde con "aquí estoy ahora"
+		const actual = mapa.sel === i && mapa.foco < 0 && !m.completo;
+		ctx.save();
+		if (actual) {
+			// El mundo donde estás parado ahora: además del contorno, un brillo
+			// real alrededor de la isla (sombra blanca difuminada), más notorio
+			// que el simple contorno que ya tenía el hover
+			ctx.shadowColor = conAlfa(COLORES.blanco, 0.9);
+			ctx.shadowBlur = 24 + 10 * Math.sin(tiempo * 5);
+		}
 		ctx.strokeStyle = conAlfa(COLORES.blanco, 0.55 + 0.35 * Math.sin(tiempo * 5));
-		ctx.lineWidth = 6;
+		ctx.lineWidth = actual ? 8 : 6;
 		trazarContorno(q.contorno, 0, 0, 1.02, q.x, q.y);
 		ctx.stroke();
+		ctx.restore();
 	}
 	const bx = q.x + q.rx * 0.12;
 	const by = q.y + q.ry * 0.22;
@@ -803,16 +819,17 @@ function dibujarMundoMapa(q, m, i) {
 	const mx = q.x - q.rx * 0.6;
 	const my = q.y - q.ry * 0.5 - 18;
 	dibujarMedallaMundo(mx, my, i, m, candado, abrir);
-	// Flecha sobre el mundo señalado (vista general)
+	// Flecha sobre el mundo señalado (vista general): un poco más grande
+	// para que resalte cuál es el mundo donde estás parado ahora
 	if (mapa.sel === i && mapa.foco < 0) {
 		const y = my - 46 + Math.sin(tiempo * 5) * 5;
 		ctx.fillStyle = COLORES.blanco;
 		ctx.strokeStyle = COLORES.verdeProfundo;
-		ctx.lineWidth = 3;
+		ctx.lineWidth = 4;
 		ctx.beginPath();
-		ctx.moveTo(mx - 13, y - 10);
-		ctx.lineTo(mx + 13, y - 10);
-		ctx.lineTo(mx, y + 6);
+		ctx.moveTo(mx - 18, y - 14);
+		ctx.lineTo(mx + 18, y - 14);
+		ctx.lineTo(mx, y + 9);
 		ctx.closePath();
 		ctx.fill();
 		ctx.stroke();
