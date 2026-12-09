@@ -7,7 +7,7 @@
 
 // Cambiar esta URL al desplegar el backend en otro lado (y el connect-src del
 // Content-Security-Policy en index.html, que debe permitir esta misma dirección).
-const API_BASE = "https://desarrollo.apps-celaque.net/celaque-api";
+const API_BASE = "http://127.0.0.1:8000";
 
 const CLAVE_JUGADOR_API = "camino-a-celaque:jugador-api";
 const CLAVE_COLA_INTENTOS = "camino-a-celaque:cola-intentos";
@@ -121,6 +121,10 @@ async function verificarSalud() {
 // Crea (o recupera) al jugador en el servidor a partir de su correo. Devuelve
 // true si quedó listo para jugar (o si es el nombre de pruebas, que no
 // depende del servidor).
+let jugadorCreando = null; // si ya hay un POST /jugadores en vuelo, lo reusa en vez de mandar
+// otro: el blur del campo de correo y el botón "Iniciar juego" pueden
+// llamar a crearJugadorAPI() casi al mismo tiempo, y dos POST con el mismo
+// correo chocan con la restricción única en el servidor (ver UQ_jugador_correo).
 async function crearJugadorAPI() {
 	if (modoPruebas()) return true;
 	if (!correoJugador) return false;
@@ -130,14 +134,22 @@ async function crearJugadorAPI() {
 		marcarConectado();
 		return true;
 	}
-	const resp = await llamarAPI(`${API_BASE}/jugadores`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ correo: correoJugador, nombre: nombreJugador || "Sin nombre" }),
-	});
-	if (!resp || !resp.ok) return false; // sin conexión, o correo rechazado por el servidor
-	guardarJugadorAPI(await resp.json());
-	return true;
+	if (jugadorCreando) return jugadorCreando;
+	jugadorCreando = (async () => {
+		const resp = await llamarAPI(`${API_BASE}/jugadores`, {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ correo: correoJugador, nombre: nombreJugador || "Sin nombre" }),
+		});
+		if (!resp || !resp.ok) return false; // sin conexión, o correo rechazado por el servidor
+		guardarJugadorAPI(await resp.json());
+		return true;
+	})();
+	try {
+		return await jugadorCreando;
+	} finally {
+		jugadorCreando = null;
+	}
 }
 
 // Trae una sola vez el catálogo (ids de preguntas/respuestas) y arma un mapa
@@ -169,8 +181,7 @@ function cargarCatalogoAPI() {
 
 // Reemplaza nombre y diálogo de un NPC ya creado (visual/posición se quedan
 // como están en el archivo del mundo) con lo que diga tbl_personaje/tbl_dialogo,
-// por su id. Si no hay conexión o ese id no está en la base, el NPC se queda
-// con el texto fijo que ya tenía (no rompe nada).
+// por su id.
 function sincronizarPersonaje(npc) {
 	if (npc.id == null) return;
 	cargarCatalogoAPI().then(() => {
@@ -181,44 +192,82 @@ function sincronizarPersonaje(npc) {
 	});
 }
 
+// Los enemigos de la Cueva (mundos/talento/cueva.js) no tienen diálogo, solo
+// un nombre visible: su "id" ya es el de su pregunta, así que llevan
+// "personajeId" aparte para esto (tbl_personaje.id).
+function sincronizarNombreEnemigo(en) {
+	if (en.personajeId == null) return;
+	cargarCatalogoAPI().then(() => {
+		const p = catalogoPersonajes.get(en.personajeId);
+		if (p && p.nombre) en.nombre = p.nombre;
+	});
+}
+
 // npcs: la gente del camino de Talento (juego/camino/npcs-y-andamios.js).
 // modulos: los otros 6 mundos (juego/oficina/modulos.js). Cada uno tiene su
 // anfitrión/compañeros en oficina.companeros, y el de la Cafetería además su
-// dj en djNpc. Corre al terminar de cargar la página (ver el final del archivo).
+// dj en djNpc. enemigos: los 5 antivalores de la Cueva. Corre al terminar de
+// cargar la página (ver el final del archivo).
 function sincronizarPersonajes() {
-	npcs.forEach(sincronizarPersonaje);
+	const lista = [...npcs];
 	for (const m of modulos) {
-		m.oficina.companeros.forEach(sincronizarPersonaje);
-		if (m.djNpc) sincronizarPersonaje(m.djNpc);
+		lista.push(...m.oficina.companeros);
+		if (m.djNpc) lista.push(m.djNpc);
 	}
+	lista.forEach(sincronizarPersonaje);
+	enemigos.forEach(sincronizarNombreEnemigo);
+	// El nombre de pruebas no depende del servidor: ahí sí se usa el diálogo
+	// fijo del archivo. Fuera de pruebas, un personaje sin confirmar en la
+	// base no muestra su diálogo fijo (mundos/LEEME.md): se reemplaza por un
+	// saludo genérico en vez de quedarse con el texto estático.
+	if (modoPruebas()) return;
+	cargarCatalogoAPI().then((catalogo) => {
+		if (!catalogo) return; // sin conexión: "Sin conexión" ya bloquea el juego
+		for (const npc of lista) {
+			const p = npc.id != null ? catalogoPersonajes.get(npc.id) : null;
+			if (p && p.dialogos && p.dialogos.length) continue; // confirmado en la base
+			console.warn("Diálogo sin confirmar en la base, se reemplaza por uno genérico:", npc.nombre);
+			npc.dialogo = [`¡Hola! Soy ${npc.nombre}.`];
+		}
+		for (const en of enemigos) {
+			if (en.personajeId == null) continue;
+			const p = catalogoPersonajes.get(en.personajeId);
+			if (p && p.nombre) continue; // confirmado en la base
+			console.warn("Nombre de enemigo sin confirmar en la base, se reemplaza por uno genérico:", en.nombre);
+			en.nombre = "Riesgo desconocido";
+		}
+	});
+}
+
+// Una pregunta solo cuenta como confirmada en la base si trae lo necesario
+// para reemplazar por completo el texto fijo: en las de ordenar, todas sus
+// respuestas con una posición correcta válida; en las demás, alguna marcada
+// como correcta. Usado tanto para sincronizar como para filtrar huérfanas.
+function catalogoPreguntaCompleta(p, c) {
+	if (!c || !c.respuestas || !c.respuestas.length) return false;
+	const ordenadas = [...c.respuestas].sort((a, b) => a.orden - b.orden);
+	if (p.orden) return ordenadas.every((r) => r.posicion_correcta >= 1 && r.posicion_correcta <= ordenadas.length);
+	return ordenadas.some((r) => r.es_correcta);
 }
 
 // Reemplaza el enunciado, la explicación, el texto de las opciones (o el
 // texto y el orden correcto, en las de ordenar) y cuál es la correcta de
-// una pregunta ya creada, con lo que diga tbl_pregunta/tbl_respuesta, por su
-// id (no por el texto: así sigue encontrándola aunque el enunciado cambie
-// en la base). Si no hay conexión o ese id no está en la base, la pregunta
-// se queda con el texto fijo que ya tenía.
+// una pregunta ya creada, con lo que diga tbl_pregunta/tbl_respuesta, por su id.
 function sincronizarPregunta(p) {
 	if (!p || p.id == null || (!p.opciones && !p.orden)) return;
 	cargarCatalogoAPI().then(() => {
 		const c = catalogoPreguntas.get(p.id);
-		if (!c || !c.respuestas || !c.respuestas.length) return;
+		if (!catalogoPreguntaCompleta(p, c)) return;
+		const ordenadas = [...c.respuestas].sort((a, b) => a.orden - b.orden);
 		p.pregunta = c.enunciado;
 		if (c.explicacion) p.explicacion = c.explicacion;
-		const ordenadas = [...c.respuestas].sort((a, b) => a.orden - b.orden);
 		if (p.orden) {
 			const nuevo = new Array(ordenadas.length);
-			const completo = ordenadas.every((r) => {
-				if (!r.posicion_correcta || r.posicion_correcta < 1 || r.posicion_correcta > ordenadas.length) return false;
-				nuevo[r.posicion_correcta - 1] = r.texto;
-				return true;
-			});
-			if (completo && nuevo.every(Boolean)) p.orden = nuevo;
+			ordenadas.forEach((r) => (nuevo[r.posicion_correcta - 1] = r.texto));
+			p.orden = nuevo;
 		} else {
 			p.opciones = ordenadas.map((r) => r.texto);
-			const correcta = ordenadas.findIndex((r) => r.es_correcta);
-			if (correcta >= 0) p.correcta = correcta;
+			p.correcta = ordenadas.findIndex((r) => r.es_correcta);
 		}
 	});
 }
@@ -228,12 +277,29 @@ function sincronizarPregunta(p) {
 // de nubes de Plataformas (modulos[].mision.etapas) y las de computadora
 // (modulos[].preguntas). Corre al terminar de cargar la página.
 function sincronizarPreguntas() {
-	enemigos.forEach((en) => en.preguntas.forEach(sincronizarPregunta));
+	const listas = [];
+	enemigos.forEach((en) => listas.push(en));
 	for (const m of modulos) {
-		(m.preguntas || []).forEach(sincronizarPregunta);
-		if (m.oficina.enemigos) m.oficina.enemigos.forEach((en) => en.preguntas.forEach(sincronizarPregunta));
-		if (m.mision && m.mision.etapas) m.mision.etapas.forEach((e) => (e.preguntas || []).forEach(sincronizarPregunta));
+		listas.push(m);
+		if (m.oficina.enemigos) m.oficina.enemigos.forEach((en) => listas.push(en));
+		if (m.mision && m.mision.etapas) m.mision.etapas.forEach((e) => listas.push(e));
 	}
+	listas.forEach((dueno) => (dueno.preguntas || []).forEach(sincronizarPregunta));
+	// El nombre de pruebas no depende del servidor: ahí sí se juega con el
+	// texto fijo del archivo. Fuera de pruebas, una pregunta sin confirmar en
+	// la base no se puede guardar ni verificar: no se muestra (mundos/LEEME.md).
+	if (modoPruebas()) return;
+	cargarCatalogoAPI().then((catalogo) => {
+		if (!catalogo) return; // sin conexión: "Sin conexión" ya bloquea el juego
+		for (const dueno of listas) {
+			const antes = dueno.preguntas || [];
+			const confirmadas = antes.filter((p) => p.id != null && catalogoPreguntaCompleta(p, catalogoPreguntas.get(p.id)));
+			if (confirmadas.length !== antes.length) {
+				antes.filter((p) => !confirmadas.includes(p)).forEach((p) => console.warn("Pregunta sin confirmar en la base, no se muestra:", p.pregunta));
+				dueno.preguntas = confirmadas;
+			}
+		}
+	});
 }
 
 function leerColaIntentos() {
@@ -273,7 +339,6 @@ async function enviarUnIntento(intento, reintento = false) {
 	let dueno = intento.jugador;
 	if (!dueno && jugadorAPI && intento.correo === jugadorAPI.correo) dueno = jugadorAPI;
 	if (!dueno && intento.correo !== correoActual) return; // de otra persona y sin su llave: no se puede atribuir
-	if (dueno && dueno.api !== API_BASE) return; // de otro servidor
 	const catalogo = await cargarCatalogoAPI();
 	if (!dueno || !catalogo) {
 		encolarIntento(intento); // todavía sin jugador o sin catálogo: se envía al reconectar
@@ -289,7 +354,7 @@ async function enviarUnIntento(intento, reintento = false) {
 	}
 	const resp = await llamarAPI(`${API_BASE}/intentos`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json", Authorization: `Bearer ${dueno.token}` },
+		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify({ jugador_id: dueno.id, pregunta_id: p.id, seleccion, origen: intento.origen }),
 	});
 	if (resp && resp.ok) return;

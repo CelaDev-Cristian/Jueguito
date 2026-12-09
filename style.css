@@ -1971,9 +1971,8 @@ body.con-dialogo #controles-tactiles {
 
 .repaso-fila {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 12px;
+	flex-direction: column;
+	gap: 6px;
 	padding: 10px 16px;
 	border-radius: 12px;
 	background: var(--cel-fondo-verde-claro);
@@ -1985,12 +1984,26 @@ body.con-dialogo #controles-tactiles {
 	color: var(--cel-blanco);
 }
 
+.repaso-fila-cabecera {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
 .repaso-fila-nombre {
 	font-weight: 700;
 }
 
 .repaso-fila-datos {
 	font-size: 0.9rem;
+	opacity: 0.9;
+}
+
+.repaso-fila-fallos {
+	margin: 0;
+	padding: 0 0 0 18px;
+	font-size: 0.85rem;
 	opacity: 0.9;
 }
 

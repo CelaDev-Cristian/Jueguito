@@ -133,7 +133,7 @@ mundos.forEach((m, i) => {
 		(e.preguntas || []).forEach((q, j) => revisarPregunta(q, `${de}, pregunta ${j + 1}`));
 	});
 	// Medallas ocultas: si apuntan a algo que no existe, el juego no las crea
-	const lugares = m.completoAlSalirDeLaCueva ? { andamio: 99, roca: 4 } : { mueble: m.oficina && m.oficina.exterior ? (m.oficina.zonas || []).length * 2 : 7, ...(m.oficina && m.oficina.terraza ? { terraza: 1 } : {}), ...(m.mision && m.mision.a && m.mision.a.nube ? { nube: Math.max(1, (m.mision.etapas || []).length) * 9 + 1 } : {}) };
+	const lugares = m.completoAlSalirDeLaCueva ? { andamio: 99, roca: 4 } : { mueble: m.oficina && m.oficina.exterior ? (m.oficina.zonas || []).length * 2 : 7, ...(m.oficina && m.oficina.exterior ? { obra: (m.oficina.zonas || []).length } : {}), ...(m.oficina && m.oficina.terraza ? { terraza: 1 } : {}), ...(m.mision && m.mision.a && m.mision.a.nube ? { nube: Math.max(1, (m.mision.etapas || []).length) * 9 + 1 } : {}) };
 	(m.coleccionables || []).forEach((c, k) => {
 		const d = `${donde}, coleccionable ${k + 1} (${c.nombre || "sin nombre"})`;
 		if (!c.nombre) problemas.push(`${d}: falta "nombre"`);

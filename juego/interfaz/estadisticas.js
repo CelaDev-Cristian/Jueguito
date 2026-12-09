@@ -41,10 +41,53 @@ function anotarPregunta(modulo, pregunta, fallo) {
 
 // ---------- Resumen de la sesión ----------
 // A diferencia de leerEstadisticas() (el historial de todo lo jugado en
-// este navegador), esto es solo de la partida actual: lo que se muestra
-// en el resumen final de cada módulo (ver juego/interfaz/repaso.js). No
-// se guarda en localStorage, se pierde si se recarga la página.
+// este navegador), esto es solo de la partida actual: lo que se muestra en
+// el resumen final de cada módulo (ver juego/interfaz/repaso.js). Se guarda
+// en este navegador (igual que la constancia, solo vale la de quien está
+// jugando) para poder volver a verlo aunque se recargue la página.
+const CLAVE_RESUMEN_SESION = "camino-a-celaque:resumen-sesion";
 const resumenSesion = {}; // { [modulo]: { claves: Set, falladas: Set, fallos: 0 } }
+
+function guardarResumenSesion() {
+	try {
+		const modulosGuardados = {};
+		for (const modulo in resumenSesion) {
+			const r = resumenSesion[modulo];
+			modulosGuardados[modulo] = { claves: [...r.claves], falladas: [...r.falladas], fallos: r.fallos };
+		}
+		localStorage.setItem(CLAVE_RESUMEN_SESION, JSON.stringify({ nombre: nombreJugador, modulos: modulosGuardados }));
+	} catch (e) {
+		/* sin almacenamiento */
+	}
+}
+
+// Solo si todavía no hay nada en memoria (ej. se recargó la página): si ya se
+// estaba jugando en esta misma carga, lo de memoria manda, no lo guardado.
+function cargarResumenSesionSiVacio() {
+	if (Object.keys(resumenSesion).length) return;
+	try {
+		const d = JSON.parse(localStorage.getItem(CLAVE_RESUMEN_SESION) || "null");
+		if (!d || typeof d !== "object" || d.nombre !== nombreJugador || !d.modulos) return;
+		for (const modulo in d.modulos) {
+			const m = d.modulos[modulo];
+			resumenSesion[modulo] = { claves: new Set(m.claves || []), falladas: new Set(m.falladas || []), fallos: Number(m.fallos) || 0 };
+		}
+	} catch (e) {
+		/* sin almacenamiento */
+	}
+}
+
+// Al volver a jugar (reiniciarProgreso en mapa.js): sin esto, una pregunta
+// fallada en una partida anterior se quedaría marcada como fallada para
+// siempre en el resumen final, aunque esta vez se conteste bien.
+function borrarResumenSesion() {
+	for (const modulo in resumenSesion) delete resumenSesion[modulo];
+	try {
+		localStorage.removeItem(CLAVE_RESUMEN_SESION);
+	} catch (e) {
+		/* sin almacenamiento */
+	}
+}
 
 function anotarResumenSesion(modulo, pregunta, fallo) {
 	const r = resumenSesion[modulo] || (resumenSesion[modulo] = { claves: new Set(), falladas: new Set(), fallos: 0 });
@@ -54,19 +97,20 @@ function anotarResumenSesion(modulo, pregunta, fallo) {
 	} else {
 		r.claves.add(pregunta);
 	}
+	guardarResumenSesion();
 }
 
 // vistas: preguntas distintas que salieron; aPrimera: de esas, cuántas
 // nunca se contestaron mal; fallos: intentos equivocados en total.
 function resumenModulo(modulo) {
 	const r = resumenSesion[modulo];
-	if (!r) return { vistas: 0, aPrimera: 0, fallos: 0 };
+	if (!r) return { vistas: 0, aPrimera: 0, fallos: 0, falladas: [] };
 	const vistas = r.claves.size;
 	let aPrimera = 0;
 	r.claves.forEach((p) => {
 		if (!r.falladas.has(p)) aPrimera++;
 	});
-	return { vistas, aPrimera, fallos: r.fallos };
+	return { vistas, aPrimera, fallos: r.fallos, falladas: [...r.falladas] };
 }
 
 function anotarInduccionTerminada() {

@@ -6,9 +6,12 @@
    seguir avanzando; fallar resta una vida (hay 3) y repite la misma
    pregunta. El último es el "jefe final".
 
-   - nombre:    nombre de la criatura (también elige su foto: no cambiarlo).
-   - antivalor: lo que se combate: el opuesto de un valor de Celaque. Es el
-                nombre que se ve sobre el enemigo y en la caja de diálogo.
+   - nombre:     lo que se combate: el opuesto de un valor de Celaque. Es el
+                 nombre que se ve sobre el enemigo y en la caja de diálogo
+                 (y, con personajeId, lo reemplaza lo que diga la base).
+   - dibujo:     clave interna para elegir su foto (ver SPRITES_POR_ENEMIGO
+                 en juego/dibujo/sprites-enemigos.js: no cambiarla).
+   - personajeId: su fila en tbl_personaje (distinto de "id", que es su pregunta).
    - posicion:  dónde aparece (0 a 1 = dentro de la cueva, sin repetir).
                 El primer enemigo puede llevar un valor negativo (ej. -0.05)
                 para quedar afuera, justo antes de la entrada — bloquea el
@@ -29,8 +32,9 @@
 
 window.PREGUNTAS_CUEVA = [
   {
-    nombre: "Guardián de la Entrada",
-    antivalor: "La Mala Vibra", // ✏️ Borrador: lo opuesto a Buenas Vibras
+    nombre: "La Mala Vibra", // ✏️ Borrador: lo opuesto a Buenas Vibras
+    dibujo: "Guardián de la Entrada",
+    personajeId: 7, // tbl_personaje.id
     posicion: -0.05, // afuera, justo antes de la boca de la cueva (negativo = antes de LARGO)
     escala: 1.4, // centinela de piedra: grande e imponente, el primer reto
     factorFrente: 0.55, // se acerca más al pelear (ver anchoFrenteEnemigo en juego/camino/cueva.js)
@@ -47,8 +51,9 @@ window.PREGUNTAS_CUEVA = [
     correcta: 1,
   },
   {
-    nombre: "Murciélago de la Cueva",
-    antivalor: "El Chisme", // ✏️ Borrador: lo opuesto a Comunicación Directa
+    nombre: "El Chisme", // ✏️ Borrador: lo opuesto a Comunicación Directa
+    dibujo: "Murciélago de la Cueva",
+    personajeId: 8, // tbl_personaje.id
     posicion: 0.22,
     escala: 0.6, // el más débil: el más chico
     apariencia: { piel: "#7a6a8a", ropa: "#3a2a4a", pantalon: "#241a30", pelo: "#120c18", sombrero: null },
@@ -63,8 +68,9 @@ window.PREGUNTAS_CUEVA = [
     correcta: 0,
   },
   {
-    nombre: "Guerrero Esqueleto",
-    antivalor: "El Conformismo", // ✏️ Borrador: lo opuesto a Creatividad
+    nombre: "El Conformismo", // ✏️ Borrador: lo opuesto a Creatividad
+    dibujo: "Guerrero Esqueleto",
+    personajeId: 9, // tbl_personaje.id
     posicion: 0.39,
     escala: 1.05,
     apariencia: { piel: "#d8d8d0", ropa: "#8a8a80", pantalon: "#5a5a50", pelo: "#e8e8e0", sombrero: null },
@@ -79,8 +85,9 @@ window.PREGUNTAS_CUEVA = [
     correcta: 2,
   },
   {
-    nombre: "Golem de Piedra",
-    antivalor: "La Mediocridad", // ✏️ Borrador: lo opuesto a Logrador
+    nombre: "La Mediocridad", // ✏️ Borrador: lo opuesto a Logrador
+    dibujo: "Golem de Piedra",
+    personajeId: 10, // tbl_personaje.id
     posicion: 0.645,
     escala: 1.3,
     factorFrente: 0.55, // se acerca más al pelear (ver anchoFrenteEnemigo en juego/camino/cueva.js)
@@ -98,8 +105,9 @@ window.PREGUNTAS_CUEVA = [
   {
     // Jefe final: trae 2 preguntas ("preguntas" en vez de "pregunta") —
     // hay que responder las 2 en orden para vencerlo, una tras otra.
-    nombre: "Guardián de Celaque",
-    antivalor: "La Indiferencia", // ✏️ Borrador: jefe final, lo opuesto al sueño de Celaque
+    nombre: "La Indiferencia", // ✏️ Borrador: jefe final, lo opuesto al sueño de Celaque
+    dibujo: "Guardián de Celaque",
+    personajeId: 11, // tbl_personaje.id
     posicion: 0.865,
     escala: 2.2, // jefe final: el gigante de la Cueva
     factorFrente: 0.5, // se acerca más al pelear (ver anchoFrenteEnemigo en juego/camino/cueva.js)

@@ -254,7 +254,7 @@ function dibujarEnemigos() {
 			cayendo: e.cayendo,
 			escala: e.escala || 1,
 		};
-		const sprites = SPRITES_POR_ENEMIGO[e.nombre];
+		const sprites = SPRITES_POR_ENEMIGO[e.dibujo];
 		const yaDibujado = sprites && dibujarEnemigoSprite(sx, pie, o, sprites);
 		if (!yaDibujado) dibujarPersona(sx, pie, o);
 

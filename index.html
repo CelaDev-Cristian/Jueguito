@@ -7,7 +7,7 @@
          connect-src es la excepción: el backend (juego/base/api.js → API_BASE). Si
          API_BASE cambia al desplegar, esta dirección debe cambiar junto con ella. -->
     <meta http-equiv="Content-Security-Policy"
-          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src https://desarrollo.apps-celaque.net; base-uri 'none'; form-action 'none'">
+          content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; connect-src http://127.0.0.1:8000; base-uri 'none'; form-action 'none'">
     <title>Camino a Celaque</title>
     <link rel="stylesheet" href="style.css">
     <script defer src="config.js"></script>
@@ -188,7 +188,7 @@
         <!-- Obligatorio: el juego necesita el servidor (juego/base/api.js) para guardar el progreso -->
         <label id="correo-etiqueta" class="campo-nombre" for="correo-jugador">
             <span>Tu correo</span>
-            <input id="correo-jugador" type="email" maxlength="120" autocomplete="off" spellcheck="false" placeholder="tu.correo@celaque.com">
+            <input id="correo-jugador" type="email" maxlength="120" autocomplete="off" spellcheck="false" placeholder="tu.correo@celaque.net">
         </label>
         <!-- Atajo directo al mundo donde vas (juego/mapa/mapa.js → empezarPrimerMundo): "¡Iniciar juego!"
              la primera vez, "Seguir jugando" si ya tenías sesión -->
@@ -200,6 +200,8 @@
         </button>
         <!-- Con todo completo: volver a sacar la constancia -->
         <button id="btn-constancia-mapa" class="boton boton-secundario boton-chico" hidden>Descargar mi constancia</button>
+        <!-- Solo después de haber visto el resumen la primera vez (ya hay constancia) -->
+        <button id="btn-ver-resumen-mapa" class="boton boton-secundario boton-chico" hidden>Ver mi resumen</button>
     </div>
 
     <!-- Cómo se juega: se abre sola la primera vez -->
@@ -316,7 +318,10 @@
             <p class="repaso-pre">Resumen</p>
             <h2 id="repaso-titulo">Así te fue en cada módulo</h2>
             <ul id="repaso-resumen" class="repaso-lista"></ul>
-            <button id="repaso-continuar" class="boton boton-grande">Continuar <span class="boton-icono" aria-hidden="true">▶</span></button>
+            <div class="botones">
+                <button id="repaso-continuar" class="boton boton-grande">Continuar <span class="boton-icono" aria-hidden="true">▶</span></button>
+                <button id="repaso-reiniciar" class="boton boton-secundario" hidden>Jugar de nuevo ↻</button>
+            </div>
         </div>
     </div>
 

@@ -199,6 +199,14 @@ $("btn-constancia-mapa").addEventListener("click", (e) => {
 	e.currentTarget.blur();
 	constanciaDesdeMapa();
 });
+$("btn-ver-resumen-mapa").addEventListener("click", (e) => {
+	e.currentTarget.blur();
+	verResumenDesdeMapa();
+});
+$("repaso-reiniciar").addEventListener("click", (e) => {
+	e.currentTarget.blur();
+	reiniciarDesdeRepaso();
+});
 
 // Colección de guacamayas ocultas (coleccion.js)
 uiColeccion.boton.addEventListener("click", abrirColeccion);

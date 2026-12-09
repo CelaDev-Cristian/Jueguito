@@ -75,7 +75,8 @@ window.MODULOS.push({
         nombre: "La caseta de solicitudes",
         tema: "Emitir la solicitud en Wrike",
         escena: "caseta",
-        enemigoX: 2000, // zona más larga: caben los 4 rótulos de las capturas, lejos del compañero y del riesgo
+        enemigoX: 3500, // zona más larga: caben los 5 rótulos de las capturas, lejos del compañero y del riesgo
+        // (calculado para el peor caso, pantallas altas con S al máximo: ver caseta() en dibujo-obra.js)
 
         // Los compañeros de cada zona tienen nombres genéricos (✏️ se pueden cambiar por personas del equipo)
         companero: {
@@ -286,7 +287,7 @@ window.MODULOS.push({
   // sobre "mueble" n = el obstáculo n de la obra, contando desde la entrada (2 por zona).
   // imagen: un archivo de assets/trofeos/ (vacío = la guacamaya dibujada).
   coleccionables: [
-    { nombre: "Mayita Logradora", sobre: "mueble", n: 4, altura: 260, imagen: "assets/trofeos/mayita.png" }, // valor: Logrador
+    { nombre: "Mayita Logradora", sobre: "obra", n: 2, altura: 260, imagen: "assets/trofeos/mayita.png" }, // valor: Logrador (zona 2 = "La caseta de solicitudes", al final de las capturas)
   ],
   intro: ["Bienvenido al módulo de Proyectos."],
   // En la obra las personas de cada zona están en oficina.zonas[].companero

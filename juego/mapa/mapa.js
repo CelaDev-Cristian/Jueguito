@@ -146,6 +146,7 @@ function reiniciarProgreso(todo) {
 	vidasDoradas = 0;
 	mapa.porAbrir = [];
 	if (!modoPruebas()) borrarConstancia(); // la de pruebas no toca la de nadie
+	borrarResumenSesion(); // si no, quedarían preguntas de la partida anterior marcadas como falladas
 	if (todo) borrarColeccion(); // otra persona: empieza su propia colección
 	mapa.sel = mapa.heroeMundo = primerPendiente(); // el tutorial, si lo hay
 	mapa.abriendo = -1;
@@ -280,8 +281,10 @@ function actualizarPanelMapa() {
 	uiColeccion.boton.hidden = !general;
 	actualizarBotonColeccion();
 	const btnConstancia = $("btn-constancia-mapa");
+	const yaHayConstancia = !!leerConstancia();
 	btnConstancia.hidden = !general || !todosCompletos() || modoPruebas();
-	btnConstancia.textContent = leerConstancia() ? "Descargar mi constancia" : "Hacer el repaso final";
+	btnConstancia.textContent = yaHayConstancia ? "Descargar mi constancia" : "Hacer el repaso final";
+	$("btn-ver-resumen-mapa").hidden = !general || !todosCompletos() || !yaHayConstancia || modoPruebas();
 	const acercado = mapa.foco >= 0 && mapa.zObjetivo === 1 && !mapa.carta;
 	ui.mapaBarra.hidden = !acercado;
 	if (acercado) {
@@ -376,6 +379,14 @@ async function elegirMundo(i) {
 			mundoPendiente = i; // crearJugadorAPI ya mostró "Sin conexión" si hacía falta
 			return;
 		}
+	}
+	// Sin el catálogo no se puede garantizar que las preguntas ya estén
+	// sincronizadas con la base (juego/base/api.js): no se entra con texto
+	// todavía sin confirmar.
+	if (!(await cargarCatalogoAPI())) {
+		mundoPendiente = i;
+		mostrarSinConexion();
+		return;
 	}
 	sesionBloqueada = true;
 	mapa.heroeMundo = i;

@@ -143,7 +143,7 @@ function limiteFrenteATubo(cx, heroeY) {
 // la MISMA fórmula de tamaño que usa dibujarEnemigoSprite, y se le suma
 // el medio ancho del héroe (12*S, igual que en limiteFrenteATubo).
 function anchoFrenteEnemigo(en) {
-	const sprites = SPRITES_POR_ENEMIGO[en.nombre];
+	const sprites = SPRITES_POR_ENEMIGO[en.dibujo];
 	const meta = sprites && sprites.quieto;
 	const el = meta && meta.cargando.elemento;
 	if (!el) return 16 * S; // sin foto (vectorial) o la imagen aún no cargó

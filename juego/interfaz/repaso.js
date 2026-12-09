@@ -10,12 +10,15 @@ const uiRepaso = {
 	ventana: $("repaso"),
 	resumen: $("repaso-resumen"),
 	continuar: $("repaso-continuar"),
+	reiniciar: $("repaso-reiniciar"),
 };
 
 function filaResumen(m) {
-	const { vistas, aPrimera, fallos } = resumenModulo(m.nombre);
+	const { vistas, aPrimera, fallos, falladas } = resumenModulo(m.nombre);
 	const li = document.createElement("li");
 	li.className = "repaso-fila" + (vistas && !fallos ? " perfecto" : "");
+	const cabecera = document.createElement("div");
+	cabecera.className = "repaso-fila-cabecera";
 	const nombre = document.createElement("span");
 	nombre.className = "repaso-fila-nombre";
 	nombre.textContent = m.nombre;
@@ -24,21 +27,53 @@ function filaResumen(m) {
 	datos.textContent = vistas
 		? `${aPrimera}/${vistas} a la primera · ${fallos} intento${fallos === 1 ? "" : "s"} fallido${fallos === 1 ? "" : "s"}`
 		: "Sin preguntas";
-	li.append(nombre, datos);
+	cabecera.append(nombre, datos);
+	li.append(cabecera);
+	if (falladas.length) {
+		const lista = document.createElement("ul");
+		lista.className = "repaso-fila-fallos";
+		falladas.forEach((p) => {
+			const item = document.createElement("li");
+			item.textContent = p;
+			lista.appendChild(item);
+		});
+		li.append(lista);
+	}
 	return li;
 }
 
-function abrirRepaso() {
+// revision: true cuando se reabre desde el mapa solo para consultarlo (botón
+// "Ver mi resumen"), no al completar el juego — ahí, al cerrarlo, se vuelve
+// derecho al mapa en vez de repetir la victoria y contar otra inducción más.
+let repasoEsRevision = false;
+function abrirRepaso(revision = false) {
+	repasoEsRevision = revision;
+	cargarResumenSesionSiVacio();
 	estado = "repaso";
 	ocultarMapaUI();
 	uiRepaso.resumen.innerHTML = "";
 	modulosPrincipales().forEach((m) => uiRepaso.resumen.appendChild(filaResumen(m)));
 	uiRepaso.ventana.hidden = false;
+	// "Jugar de nuevo" solo tiene sentido viendo el resumen ya terminado (desde
+	// el mapa): en el flujo normal de terminar el juego, ya sale en la victoria.
+	uiRepaso.reiniciar.hidden = !revision;
 	uiRepaso.continuar.focus();
+}
+
+// Desde el resumen ya visto (botón "Ver mi resumen" del mapa): reinicia el
+// progreso sin pasar por la pantalla de victoria (no es la primera vez).
+function reiniciarDesdeRepaso() {
+	uiRepaso.ventana.hidden = true;
+	reiniciarProgreso(false);
+	abrirMapa();
 }
 
 function cerrarRepaso() {
 	uiRepaso.ventana.hidden = true;
+	if (repasoEsRevision) {
+		abrirMapa();
+		return;
+	}
 	guardarConstancia();
 	anotarInduccionTerminada();
 	ganar();
@@ -82,6 +117,12 @@ function borrarConstancia() {
 function constanciaDesdeMapa() {
 	if (leerConstancia()) imprimirConstancia();
 	else abrirRepaso();
+}
+
+// Botón aparte del mapa: volver a consultar el resumen ya visto, sin repetir
+// la pantalla de victoria ni contar la inducción otra vez.
+function verResumenDesdeMapa() {
+	abrirRepaso(true);
 }
 
 const fechaLarga = (f) => f.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" });

@@ -693,17 +693,20 @@ function dibujarMision(m) {
 		}
 	}
 	if (ax > -200 && ax < W + 200) {
-		// Ya con la licencia, en la cima el cartel de A cede su lugar al de cómo bajar
-		if (mi.nubes.length && mi.paso === "llevar")
-			dibujarRotuloTorre(
-				ax,
-				piso - altoA,
-				"¡Llegaste a la cima!",
-				mi.paracaidas ? "Paracaídas listo: da un paso al vacío" : "Tírate, o ve por el paracaídas →",
-				300,
-				195
-			);
-		else dibujarPuntoMision(ax, "A", (mi.a && mi.a.letrero) || "Punto A", mi.paso === "buscar", altoA);
+		// Ya con la licencia, en la cima el cartel de A cede su lugar al de cómo bajar.
+		// Con celda (el paracaídas, en el mismo lugar), su propio cartel ya avisa que
+		// se llegó y qué hacer (dibujarCeldaParacaidas): no se duplica aquí, se encimaban.
+		if (mi.nubes.length && mi.paso === "llevar") {
+			if (!mi.celda)
+				dibujarRotuloTorre(
+					ax,
+					piso - altoA,
+					"¡Llegaste a la cima!",
+					mi.paracaidas ? "Paracaídas listo: da un paso al vacío" : "Tírate, o ve por el paracaídas →",
+					300,
+					195
+				);
+		} else dibujarPuntoMision(ax, "A", (mi.a && mi.a.letrero) || "Punto A", mi.paso === "buscar", altoA);
 		if (!mi.nubes.length) {
 			ctx.fillStyle = COLORES.verdeProfundo;
 			ctx.fillRect(ax - 30 * S, piso - 46 * S, 60 * S, 8 * S);

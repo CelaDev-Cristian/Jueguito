@@ -16,6 +16,22 @@ function baseColeccionable(m, c) {
 	if (c.sobre === "roca") return { zona: "cueva", base: OBSTACULOS_CUEVA[k] };
 	if (c.sobre === "nube") return { zona: "oficina", base: m.mision && m.mision.nubes[k] };
 	if (c.sobre === "terraza") return { zona: "oficina", base: m.oficina.terraza };
+	// "obra": al final de las capturas de una zona de obra (mundo.js → oficina.zonas),
+	// justo antes del riesgo; n = número de la zona (1 en adelante). Sin dx, sigue
+	// el borde real de las capturas (z.finCapturas, caseta() en dibujo-obra.js:
+	// varía con S) en vez de un número fijo, para no quedar a medio aire ni encimada.
+	if (c.sobre === "obra") {
+		const z = m.oficina.zonas[k];
+		return {
+			zona: "oficina",
+			base: z && {
+				get x() {
+					return c.dx != null ? z.x + c.dx : z.finCapturas != null ? z.finCapturas + 100 : z.x + z.enemigoX - 150;
+				},
+				alto: 0,
+			},
+		};
+	}
 	return { zona: "oficina", base: m.oficina.obstaculos[k] };
 }
 

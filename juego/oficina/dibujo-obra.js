@@ -9,10 +9,11 @@
 
 CIELOS_VISTA.obra = CIELOS_VISTA.construccion; // mismo cielo, con su propia caché de degradados
 const IMG_OBRA = {
-	menu: cargarImagen("assets/obra/wrike-menu.png"),
-	formularios: cargarImagen("assets/obra/wrike-formularios.png"),
-	solicitud1: cargarImagen("assets/obra/wrike-solicitud-1.png"),
-	solicitud2: cargarImagen("assets/obra/wrike-solicitud-2.png"),
+	paso1: cargarImagen("assets/obra/paso1Wrike.png"),
+	paso2: cargarImagen("assets/obra/paso2Wrike.png"),
+	paso3: cargarImagen("assets/obra/paso3Wrike.png"),
+	paso4: cargarImagen("assets/obra/paso4Wrike.png"),
+	paso5: cargarImagen("assets/obra/paso5Wrike.png"),
 };
 // Cómo es el suelo de cada zona: tierra, grava, madera, concreto y pavimento nuevo
 const SUELOS_OBRA = ["#a68b63", "#9c9a90", "#b19a74", "#a3a8a8", "#79868a"];
@@ -219,29 +220,40 @@ const ESCENAS_OBRA = {
 		ctx.fillRect(fx - 8 * S, piso - 168 * S, 16 * S, 9 * S);
 	},
 
-	// 2 · La caseta de solicitudes: cuatro rótulos separados, uno por captura
-	// (3 y 4 son formularios largos y angostos: más altos para que se lean bien)
+	// 2 · La caseta de solicitudes: cinco rótulos separados, uno por paso
 	caseta(z, piso) {
 		const base = z.x - camara;
-		// Separados, lejos del compañero (OBRA.companero = 420, para que no se
-		// le vea encima) y sin acercarse al riesgo (z.enemigoX, alargado en
-		// mundo.js para esta zona: ahí también flotan sus burbujas de "?")
+		// Lejos del compañero (OBRA.companero = 420, para que no se le vea
+		// encima) y sin acercarse al riesgo (z.enemigoX, alargado en mundo.js
+		// para esta zona: ahí también flotan sus burbujas de "?"). El ancho de
+		// cada imagen depende de S (se ve bien en cualquier pantalla), así que
+		// se acomodan una tras otra por su ancho real en vez de en posiciones
+		// fijas: a S alto (pantallas más altas) ya no se encimaban entre sí.
+		const MARGEN = 20 * S; // los postes quedan metidos, no asomados a los lados de la imagen
+		const SEPARACION = 60 * S; // aire extra entre un rótulo y el siguiente
 		const rotulos = [
-			[650, IMG_OBRA.menu, 1, 200 * S],
-			[990, IMG_OBRA.formularios, 2, 200 * S],
-			[1315, IMG_OBRA.solicitud1, 3, 260 * S],
-			[1555, IMG_OBRA.solicitud2, 4, 260 * S],
+			[IMG_OBRA.paso1, 1, 220 * S],
+			[IMG_OBRA.paso2, 2, 300 * S],
+			[IMG_OBRA.paso3, 3, 300 * S],
+			[IMG_OBRA.paso4, 4, 340 * S],
+			[IMG_OBRA.paso5, 5, 340 * S],
 		];
-		for (const [dx, img, numero, hP] of rotulos) {
+		let cursor = base + 600;
+		for (const [img, numero, hP] of rotulos) {
 			const el = img.elemento;
 			const w = el ? hP * ((el.naturalWidth || el.width) / (el.naturalHeight || el.height)) : hP;
-			const cx = base + dx;
-			const altoPoste = hP * 0.75; // proporcional: los rótulos grandes necesitan soportes más robustos
+			const cx = cursor + w / 2;
+			const altoPoste = hP * 0.4; // proporcional, pero bajo: no tapan la imagen por abajo
 			const yTop = piso - altoPoste - hP;
-			poste(cx - w / 2 - 20 * S, piso, altoPoste, 8, "#5e686a");
-			poste(cx + w / 2 + 20 * S, piso, altoPoste, 8, "#5e686a");
+			poste(cx - w / 2 + MARGEN, piso, altoPoste, 8, "#5e686a");
+			poste(cx + w / 2 - MARGEN, piso, altoPoste, 8, "#5e686a");
 			pantallaObra(img, cx - w / 2, yTop, hP, numero);
+			cursor = cx + w / 2 + SEPARACION;
 		}
+		// Borde derecho real del último rótulo (sin la separación de más), en
+		// coordenadas del mundo: para la Mayita "sobre: obra" (coleccionables.js),
+		// que así la sigue aunque cambie S en vez de quedar a medio aire.
+		z.finCapturas = cursor - SEPARACION + camara;
 	},
 
 	// 3 · La mesa de planos: el requerimiento de usuario

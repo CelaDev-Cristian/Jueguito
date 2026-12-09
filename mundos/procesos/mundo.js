@@ -165,13 +165,6 @@ window.MODULOS.push({
               orden: ["Departamento (T)", "Macroproceso (RH)", "Recurrencia (4)", "Nivel de revisión (1)"],
               explicacion: "T-RH-4-1: departamento, macroproceso, recurrencia y nivel de revisión.", // lám. 20
             },
-            {
-              id: 47, // tbl_pregunta.id (sql/2026-11-20_produccion_cristian.sql del backend)
-              pregunta: "Vas a crear un proceso que se hace cada trimestre. ¿Qué número de recurrencia lleva su código?",
-              opciones: ["El 3", "El 4", "El 5", "El 7"],
-              correcta: 2,
-              explicacion: "3 es quincenal, 4 mensual, 5 trimestral y 7 anual.",
-            },
           ],
         },
       },
@@ -229,17 +222,6 @@ window.MODULOS.push({
               ],
               correcta: 0,
               explicacion: "Los procesos se corren en un día específico, no en un rango de días.", // lám. 26
-            },
-            {
-              id: 48, // tbl_pregunta.id (sql/2026-11-20_produccion_cristian.sql del backend)
-              pregunta: "Estás escribiendo los pasos de un proceso. ¿Cuál está bien escrito?",
-              opciones: [
-                "«Avisarle a Pamela cuando termine».",
-                "«Notificar al siguiente nivel».",
-                "«Mandarle un mensaje a quien sepa».",
-              ],
-              correcta: 1,
-              explicacion: "En los procesos no se usan nombres propios: se notifica o se etiqueta al siguiente nivel.",
             },
           ],
         },
