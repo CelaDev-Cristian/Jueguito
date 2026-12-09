@@ -110,6 +110,7 @@ function cargarProgreso() {
 		if (CFG.personajes[d.personaje]) elegirPersonaje(d.personaje);
 		nombreJugador = typeof d.nombre === "string" ? d.nombre.slice(0, 24) : "";
 		ui.nombreJugador.value = nombreJugador;
+		cargarResumenSesionSiVacio(); // si no, la primera pregunta que se anote tras recargar sobreescribe el resumen guardado con uno vacío
 		correoJugador = typeof d.correo === "string" ? d.correo.slice(0, 120) : "";
 		ui.correoJugador.value = correoJugador;
 		if (correoJugador) crearJugadorAPI(); // recupera (o crea) el jugador en el servidor
