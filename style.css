@@ -300,20 +300,97 @@ input[type="text"] {
 	font-weight: 400;
 	text-align: center;
 	color: var(--cel-verde-profundo);
+	background: #fff;
 	-webkit-user-select: text;
 	user-select: text;
 }
 
-.campo-nombre input:focus {
+.campo-nombre input:focus,
+.campo-select-boton:focus,
+.campo-select-boton.abierto {
 	outline: none;
 	border-color: var(--cel-verde-institucional);
 	box-shadow: 0 0 0 4px var(--cel-verde-suave);
 }
 
 /* Sin nombre al querer entrar: el campo se sacude */
-.campo-nombre.falta input {
+.campo-nombre.falta input,
+.campo-nombre.falta .campo-select-boton {
 	border-color: var(--cel-beige);
 	animation: sacudir 0.4s;
+}
+
+/* "Tu departamento": botón + lista propios, en vez del <select> nativo
+   (ver index.html). El <select> real (campo-select-oculto) solo guarda el
+   valor y dispara "change"; no se ve. */
+.campo-select {
+	position: relative;
+	width: 100%;
+}
+
+.campo-select-boton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	cursor: pointer;
+	width: 100%;
+	min-height: 40px;
+	padding: 6px 14px;
+	border: 2px solid var(--cel-gris-claro);
+	border-radius: 12px;
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 400;
+	text-align: center;
+	color: var(--cel-verde-profundo);
+	background: #fff;
+}
+
+.campo-select-boton::after {
+	content: "▾";
+	font-size: 0.75em;
+	color: var(--cel-verde-institucional);
+}
+
+.campo-select-lista {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: calc(100% + 6px);
+	z-index: 20;
+	margin: 0;
+	padding: 6px;
+	list-style: none;
+	max-height: 220px;
+	overflow-y: auto;
+	background: #fff;
+	border: 2px solid var(--cel-verde-institucional);
+	border-radius: 12px;
+	box-shadow: 0 10px 24px rgba(4, 37, 35, 0.25);
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.campo-select-lista li {
+	padding: 8px 10px;
+	border-radius: 8px;
+	font-size: 0.9rem;
+	font-weight: 400;
+	cursor: pointer;
+}
+
+.campo-select-lista li:hover {
+	background: var(--cel-verde-suave);
+}
+
+.campo-select-lista li.seleccionado {
+	font-weight: 700;
+	color: var(--cel-verde-institucional);
+}
+
+.campo-select-oculto {
+	display: none;
 }
 
 @keyframes sacudir {

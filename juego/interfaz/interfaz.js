@@ -22,6 +22,10 @@ const ui = {
 	nombreEtiqueta: $("nombre-etiqueta"),
 	correoJugador: $("correo-jugador"),
 	correoEtiqueta: $("correo-etiqueta"),
+	departamentoJugador: $("departamento-jugador"),
+	departamentoEtiqueta: $("departamento-etiqueta"),
+	departamentoBoton: $("departamento-boton"),
+	departamentoLista: $("departamento-lista"),
 	saludoJugador: $("saludo-jugador"),
 	btnEmpezarAhora: $("btn-empezar-ahora"),
 	btnEmpezarAhoraTexto: $("btn-empezar-ahora-texto"),
@@ -85,6 +89,7 @@ $("victoria-bienvenida").textContent = CFG.textos.bienvenida || "¡Ya eres parte
 $("nombre-pregunta").textContent = CFG.textos.pideNombre || "Tu nombre";
 let nombreJugador = ""; // se pide en el mapa antes de entrar al primer mundo
 let correoJugador = ""; // obligatorio (menos con el nombre de pruebas): identifica al jugador en el servidor (juego/base/api.js)
+let departamentoId = ""; // "" = sin elegir; si no, el id de tbl_departamento (como string, igual que el <select>)
 document.title = CFG.textos.titulo;
 
 const esTactil = window.matchMedia("(pointer: coarse)").matches;

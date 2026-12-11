@@ -9,6 +9,11 @@
 // Content-Security-Policy en index.html, que debe permitir esta misma dirección).
 const API_BASE = "http://127.0.0.1:8000";
 
+// Debe ser igual al API_KEY del .env del backend (app/seguridad.py). Al estar
+// en un archivo público, cualquiera con DevTools puede leerla: no reemplaza un
+// login, solo evita que alguien entre a la API solo tecleando la URL en el navegador.
+const API_KEY = "IX2nNdg1O7auAxIMdGZpN6IJ5UWYqeKGa0JGO92cTck";
+
 const CLAVE_JUGADOR_API = "camino-a-celaque:jugador-api";
 const CLAVE_COLA_INTENTOS = "camino-a-celaque:cola-intentos";
 const ESPERA_API_MS = 8000; // si el servidor no contesta en este tiempo, cuenta como "sin conexión"
@@ -23,6 +28,7 @@ let jugadorAPI = null; // { id, correo }, una vez que el servidor lo confirma
 let catalogoAPI = null; // Map "Mundo|enunciado" -> { id, respuestas: [{id, orden}, ...] }
 let catalogoPersonajes = new Map(); // Map id (tbl_personaje) -> { id, nombre, dialogos: [texto, ...] }
 let catalogoPreguntas = new Map(); // Map id (tbl_pregunta) -> { id, enunciado, explicacion, respuestas: [{orden, texto, es_correcta, posicion_correcta}, ...] }
+let catalogoPlaticas = new Map(); // Map "Mundo|tema" -> { tema, globos: [texto, ...], lineas: [texto, ...] }
 let catalogoCargando = null;
 let conexionAPI = true; // se corrige con la primera verificarSalud()
 let mundoPendiente = -1; // mundo que se quiso abrir sin conexión, para retomarlo al reconectar
@@ -91,7 +97,11 @@ async function llamarAPI(url, opciones = {}, marcarSiResponde = true) {
 	const corte = new AbortController();
 	const reloj = setTimeout(() => corte.abort(), ESPERA_API_MS);
 	try {
-		resp = await fetch(url, { ...opciones, signal: corte.signal });
+		resp = await fetch(url, {
+			...opciones,
+			headers: API_KEY ? { ...(opciones.headers || {}), "X-API-Key": API_KEY } : opciones.headers,
+			signal: corte.signal,
+		});
 	} catch (e) {
 		marcarDesconectado();
 		return null;
@@ -101,6 +111,45 @@ async function llamarAPI(url, opciones = {}, marcarSiResponde = true) {
 	if (resp.status >= 500) marcarDesconectado();
 	else if (marcarSiResponde) marcarConectado();
 	return resp;
+}
+
+// Llena el <select> oculto de departamento (index.html) y la lista visible
+// (botón + <ul>, ver controles.js) con lo que traiga el servidor. Si falla
+// (sin conexión), se quedan vacíos: faltaDepartamento() (mapa.js) sigue
+// exigiendo que elija uno antes de jugar.
+async function cargarDepartamentosAPI() {
+	const resp = await llamarAPI(`${API_BASE}/departamentos`, {}, false);
+	const lista = resp && resp.ok ? await resp.json().catch(() => null) : null;
+	if (!lista) return;
+	for (const d of lista) {
+		const opcion = document.createElement("option");
+		opcion.value = d.id;
+		opcion.textContent = d.nombre;
+		ui.departamentoJugador.appendChild(opcion);
+
+		const item = document.createElement("li");
+		item.dataset.valor = d.id;
+		item.textContent = d.nombre;
+		item.setAttribute("role", "option");
+		ui.departamentoLista.appendChild(item);
+	}
+	// Si ya había un departamento guardado (progreso de antes de que
+	// cargaran las opciones), aplicarlo ahora que ya existen.
+	if (departamentoId) ui.departamentoJugador.value = departamentoId;
+	sincronizarBotonDepartamento();
+}
+
+// Refleja en el botón visible (y en qué <li> se marca como elegido) el valor
+// actual del <select> oculto. Se llama cada vez que ese valor cambia desde
+// cualquier lado: clic en la lista (controles.js), progreso restaurado o
+// borrado (mapa.js), o al terminar de cargar las opciones (arriba).
+function sincronizarBotonDepartamento() {
+	const valor = ui.departamentoJugador.value;
+	const opcion = ui.departamentoJugador.querySelector(`option[value="${valor}"]`);
+	ui.departamentoBoton.textContent = valor && opcion ? opcion.textContent : "Elige tu departamento";
+	for (const li of ui.departamentoLista.children) {
+		li.classList.toggle("seleccionado", li.dataset.valor === valor);
+	}
 }
 
 // Pregunta al servidor si está disponible. Se llama al cargar la página, cada
@@ -129,7 +178,11 @@ async function crearJugadorAPI() {
 	if (modoPruebas()) return true;
 	if (!correoJugador) return false;
 	const guardado = leerJugadorAPI();
-	if (guardado && guardado.correo === correoJugador) {
+	// Si ya eligió departamento y el que tenía guardado no lo tiene (o es
+	// otro), hay que volver a mandarlo: si no, se queda con el de la caché
+	// y el backfill del servidor (ver /jugadores) nunca llega a correr.
+	const departamentoPendiente = departamentoId && Number(departamentoId) !== guardado?.departamento_id;
+	if (guardado && guardado.correo === correoJugador && !departamentoPendiente) {
 		jugadorAPI = guardado;
 		marcarConectado();
 		return true;
@@ -139,10 +192,26 @@ async function crearJugadorAPI() {
 		const resp = await llamarAPI(`${API_BASE}/jugadores`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ correo: correoJugador, nombre: nombreJugador || "Sin nombre" }),
+			body: JSON.stringify({
+				correo: correoJugador,
+				nombre: nombreJugador || "Sin nombre",
+				departamento_id: departamentoId ? Number(departamentoId) : null,
+			}),
 		});
 		if (!resp || !resp.ok) return false; // sin conexión, o correo rechazado por el servidor
-		guardarJugadorAPI(await resp.json());
+		const datos = await resp.json();
+		guardarJugadorAPI(datos);
+		// El correo ya existía con un departamento puesto (otro navegador, o
+		// esta sesión no lo tenía guardado): usar el del servidor, que es el
+		// que de verdad manda, para que el filtro de pláticas (sincronizarPlaticas)
+		// lo tome en cuenta sin que el jugador lo vuelva a elegir aquí.
+		if (datos.departamento_id != null && String(datos.departamento_id) !== departamentoId) {
+			departamentoId = String(datos.departamento_id);
+			ui.departamentoJugador.value = departamentoId;
+			sincronizarBotonDepartamento();
+			guardarProgreso();
+			sincronizarPlaticas();
+		}
 		return true;
 	})();
 	try {
@@ -168,6 +237,7 @@ function cargarCatalogoAPI() {
 					catalogoPreguntas.set(p.id, p);
 				}
 				for (const per of m.personajes || []) catalogoPersonajes.set(per.id, per);
+				for (const pl of m.platicas || []) catalogoPlaticas.set(`${m.nombre}|${pl.tema}`, pl);
 			}
 			catalogoAPI = mapa;
 			return mapa;
@@ -200,6 +270,49 @@ function sincronizarNombreEnemigo(en) {
 	cargarCatalogoAPI().then(() => {
 		const p = catalogoPersonajes.get(en.personajeId);
 		if (p && p.nombre) en.nombre = p.nombre;
+	});
+}
+
+// Reemplaza los globos y las líneas de una plática ya creada (mundo.js →
+// oficina.platicas) con lo que diga tbl_platica/tbl_platica_globo/tbl_platica_linea,
+// por mundo + tema, y regresa su entrada del catálogo (o null si no está
+// confirmada en la base, y entonces se queda con su texto fijo, a diferencia
+// de personajes/preguntas, que sí tienen id propio).
+function aplicarPlatica(nombreMundo, p) {
+	const c = catalogoPlaticas.get(`${nombreMundo}|${p.tema}`);
+	if (!c || !c.globos.length || !c.lineas.length) return c || null;
+	p.globos = c.globos;
+	p.lineas = c.lineas;
+	return c;
+}
+
+// true si la plática debe mostrarse al jugador actual: sin restricción (o
+// sin departamento elegido todavía) se muestra a todos; con
+// departamento_ids_bloqueados, se le oculta solo a quien eligió uno de esos.
+function platicaVisible(c) {
+	if (!c || !c.departamento_ids_bloqueados || !c.departamento_ids_bloqueados.length) return true;
+	if (!departamentoId) return true;
+	return !c.departamento_ids_bloqueados.includes(Number(departamentoId));
+}
+
+// Pláticas de grupo (hoy solo Cafetería: modulos[].oficina.platicas). La base
+// es siempre la lista cruda del archivo del mundo (MODULOS_DATOS), no
+// m.oficina.platicas: esa recién existe una vez que se visita la Cafetería
+// (gruposFondo, cafeteria.js la arma ahí), y para entonces este filtro ya
+// tiene que haber corrido, si no, se muestran todas sin filtrar. En cada
+// llamada recalcula oficina.platicas filtrando desde esa lista original (sin
+// recortarla para siempre) para poder "revelar" pláticas si el jugador
+// cambia de departamento después. Corre al terminar de cargar la página y de
+// nuevo cuando cambia el departamento (ver controles.js).
+function sincronizarPlaticas() {
+	cargarCatalogoAPI().then(() => {
+		for (const m of modulos) {
+			// Talento (el camino) no tiene "oficina" en sus datos crudos.
+			const base = (MODULOS_DATOS[m.indice].oficina || {}).platicas;
+			if (!base || !base.length) continue;
+			if (!m.oficina._platicasBase) m.oficina._platicasBase = base.slice();
+			m.oficina.platicas = m.oficina._platicasBase.filter((p) => platicaVisible(aplicarPlatica(m.nombre, p)));
+		}
 	});
 }
 
@@ -422,6 +535,8 @@ const pareceCorreo = (c) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c);
 document.addEventListener("DOMContentLoaded", () => {
 	sincronizarPersonajes();
 	sincronizarPreguntas();
+	sincronizarPlaticas();
+	cargarDepartamentosAPI();
 	verificarSalud();
 	setInterval(verificarSalud, 15000);
 });

@@ -63,9 +63,10 @@ arriba estén bien. No hace falta que el frontend ya esté publicado para
 hacer esto: alcanza con saber de antemano cuál va a ser su dominio.
 
 **Para confirmar que quedó bien conectado:** abrir el juego ya publicado,
-escribir nombre y correo y entrar a un mundo. Si aparece el diálogo "Sin
-conexión", algo de los tres puntos de arriba no coincide (revisar la consola
-del navegador: ahí se ve si el error es de CORS o de conexión rechazada).
+escribir nombre, correo y departamento, y entrar a un mundo. Si aparece el
+diálogo "Sin conexión", algo de los tres puntos de arriba no coincide (revisar
+la consola del navegador: ahí se ve si el error es de CORS o de conexión
+rechazada).
 
 ## Controles
 

@@ -127,12 +127,17 @@ window.MODULOS.push({
       },
       {
         tema: "Política de flexibilidad",
-        globos: ["¡Día de cumpleaños!", "Trabajo remoto", "Horas de permiso"],
+        globos: ["¡Día de cumpleaños!", "Horas de permiso"],
         lineas: [
-          "La política de flexibilidad tiene cinco puntos. Mi favorito: el día de cumpleaños.",
-          "Los otros son permisos especiales, cambio de horario, horas de permiso y trabajo remoto.",
-          "El trabajo remoto se pide en Flair, igual que las vacaciones.",
+          "La política de flexibilidad tiene varios puntos. Mi favorito: el día de cumpleaños.",
+          "Los otros son permisos especiales, cambio de horario y horas de permiso.",
         ],
+      },
+      // No para todos: Desarrollos y Propiedades no tienen esta modalidad (tbl_platica_departamento)
+      {
+        tema: "Trabajo remoto",
+        globos: ["Trabajo remoto"],
+        lineas: ["El trabajo remoto se pide en Flair, igual que las vacaciones."],
       },
       {
         tema: "Salud",

@@ -93,7 +93,7 @@ function guardarProgreso() {
 		const nivelGuardado = antes ? Number(antes.nivel) || 0 : nivel;
 		// Los corazones que lleva acumulados (normales y dorados)
 		const corazonesGuardados = antes ? { vidas: antes.vidas, doradas: antes.doradas } : { vidas, doradas: vidasDoradas };
-		localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ completos, nivel: nivelGuardado, ...corazonesGuardados, personaje, nombre: nombreJugador, correo: correoJugador }));
+		localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ completos, nivel: nivelGuardado, ...corazonesGuardados, personaje, nombre: nombreJugador, correo: correoJugador, departamento: departamentoId }));
 	} catch (e) {
 		/* sin almacenamiento */
 	}
@@ -113,9 +113,12 @@ function cargarProgreso() {
 		cargarResumenSesionSiVacio(); // si no, la primera pregunta que se anote tras recargar sobreescribe el resumen guardado con uno vacío
 		correoJugador = typeof d.correo === "string" ? d.correo.slice(0, 120) : "";
 		ui.correoJugador.value = correoJugador;
+		departamentoId = typeof d.departamento === "string" || typeof d.departamento === "number" ? String(d.departamento) : "";
+		ui.departamentoJugador.value = departamentoId;
+		sincronizarBotonDepartamento();
 		if (correoJugador) crearJugadorAPI(); // recupera (o crea) el jugador en el servidor
 		if (modoPruebas()) modulos.forEach((m) => (m.completo = false));
-		sesionBloqueada = !!nombreJugador && (!!correoJugador || modoPruebas());
+		sesionBloqueada = !!nombreJugador && ((!!correoJugador && !!departamentoId) || modoPruebas());
 	}
 	mapa.sel = mapa.heroeMundo = primerPendiente();
 }
@@ -128,6 +131,9 @@ function reiniciarProgreso(todo) {
 		ui.nombreJugador.value = "";
 		correoJugador = "";
 		ui.correoJugador.value = "";
+		departamentoId = "";
+		ui.departamentoJugador.value = "";
+		sincronizarBotonDepartamento();
 		olvidarJugadorAPI(); // la llave y el correo de la persona anterior no quedan en el navegador
 		elegirPersonaje(CLAVES_PERSONAJE[0]);
 		sesionBloqueada = false;
@@ -265,6 +271,7 @@ function actualizarPanelMapa() {
 	if (estado !== "mapa") return ocultarMapaUI();
 	ui.nombreEtiqueta.hidden = sesionBloqueada;
 	ui.correoEtiqueta.hidden = sesionBloqueada;
+	ui.departamentoEtiqueta.hidden = sesionBloqueada;
 	ui.saludoJugador.hidden = !sesionBloqueada;
 	if (sesionBloqueada) ui.saludoJugador.textContent = `¡Hola, ${nombreJugador}!`;
 	// "¡Iniciar juego!" la primera vez (nombre/correo recién escritos); ya con
@@ -328,6 +335,17 @@ function faltaCorreo() {
 	return true;
 }
 
+// Tampoco sin departamento: decide qué pláticas de la Cafetería se muestran (tbl_platica_departamento)
+function faltaDepartamento() {
+	if (departamentoId) return false;
+	ui.departamentoEtiqueta.classList.remove("falta");
+	void ui.departamentoEtiqueta.offsetWidth;
+	ui.departamentoEtiqueta.classList.add("falta");
+	ui.departamentoBoton.focus();
+	avisoMapa("Elige tu departamento para empezar");
+	return true;
+}
+
 // Cómo se juega: se abre sola la primera vez (se recuerda en el navegador)
 const CLAVE_AYUDA = "camino-a-celaque:ayuda-vista";
 function abrirAyuda() {
@@ -369,6 +387,7 @@ async function elegirMundo(i) {
 		return;
 	}
 	if (faltaCorreo()) return;
+	if (faltaDepartamento()) return;
 	if (!conexionAPI) {
 		mundoPendiente = i;
 		mostrarSinConexion();

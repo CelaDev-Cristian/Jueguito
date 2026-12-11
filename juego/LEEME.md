@@ -63,7 +63,7 @@ Otras reglas:
 | `interfaz/` | `estadisticas.js` | anota qué preguntas salen y cuáles se fallan; ventana de estadísticas (solo con el nombre de pruebas) |
 | `interfaz/` | `repaso.js` | repaso final (una pregunta por módulo) y la constancia para imprimir o guardar en PDF |
 | `interfaz/` | `coleccion.js` | guacamayas encontradas (guardadas en el navegador) y el apartado "Colección" del mapa; con el nombre de pruebas, todas desbloqueadas |
-| `base/` | `api.js` | conexión con el backend (`API_BASE`, que debe ser igual al `connect-src` de `index.html`): crea al jugador por su correo y guarda su llave, baja `/catalogo` y con él reemplaza los textos de las preguntas y los NPC que tienen `id`, manda cada respuesta a `/intentos` con la llave (cola en el navegador si no hay conexión) y bloquea con "Sin conexión" si el servidor no responde. El nombre de pruebas juega sin servidor. Ver `Backend_camino_a_celaque/SEGURIDAD.md` |
+| `base/` | `api.js` | conexión con el backend (`API_BASE`, que debe ser igual al `connect-src` de `index.html`): crea al jugador por su correo y departamento (elegido en un selector junto al correo, bajado de `/departamentos`) y guarda su llave, baja `/catalogo` y con él reemplaza los textos de preguntas, NPC y pláticas de la Cafetería (ocultando las que estén bloqueadas para el departamento elegido, ver `tbl_platica_departamento`), manda cada respuesta a `/intentos` con la llave (cola en el navegador si no hay conexión) y bloquea con "Sin conexión" si el servidor no responde. El nombre de pruebas juega sin servidor. Todas las rutas menos `/salud` exigen la cabecera `X-API-Key` (ver `Backend_Camino_a_Celaque/README.md`, sección API_KEY, y `app/seguridad.py`) |
 | `oficina/` | `oficina.js` | entrar y salir de la oficina, la terminal y sus preguntas |
 | `mapa/` | `mapa.js` | progreso guardado, `completarModulo`, carta, `entrarMundo`, `volverAlMapa` |
 | `camino/` | `cueva.js` | tubos, colisiones, peleas con antivalores, `accion` |
@@ -104,3 +104,8 @@ Los escenarios con un jugador normal llevan el correo `prueba@celaque.net`
 tenerlo levantado y con el origen del juego en su `CORS_ORIGINS`. Con
 `PUERTO_WEB=5650` el puerto del juego queda fijo (si no, es al azar entre 5600
 y 5899). Los escenarios con el nombre de pruebas no necesitan backend.
+
+**Desactualizado:** desde que el departamento es obligatorio junto al correo,
+estos escenarios (menos los del nombre de pruebas) se quedan bloqueados en
+"Elige tu departamento" en vez de entrar al mundo (ver `CONTEXTO.md`, sección 7,
+pendientes).

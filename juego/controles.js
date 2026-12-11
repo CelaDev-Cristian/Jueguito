@@ -290,6 +290,51 @@ ui.correoJugador.addEventListener("input", () => {
 ui.correoJugador.addEventListener("blur", () => {
 	if (pareceCorreo(correoJugador)) crearJugadorAPI();
 });
+// Departamento obligatorio: decide qué pláticas de la Cafetería se muestran (tbl_platica_departamento)
+ui.departamentoJugador.addEventListener("change", () => {
+	departamentoId = ui.departamentoJugador.value;
+	sincronizarBotonDepartamento();
+	ui.departamentoEtiqueta.classList.remove("falta");
+	guardarProgreso();
+	actualizarPanelMapa();
+	sincronizarPlaticas();
+	if (pareceCorreo(correoJugador)) crearJugadorAPI();
+});
+
+// Dropdown propio de "Tu departamento" (el <select> de arriba sigue siendo
+// el valor real: aquí solo se abre/cierra la lista y, al elegir, se refleja
+// en ese <select> disparando "change" a mano).
+function cerrarDepartamentoLista() {
+	ui.departamentoLista.hidden = true;
+	ui.departamentoBoton.classList.remove("abierto");
+	ui.departamentoBoton.setAttribute("aria-expanded", "false");
+}
+ui.departamentoBoton.addEventListener("click", (e) => {
+	e.stopPropagation();
+	const abrir = ui.departamentoLista.hidden;
+	cerrarDepartamentoLista();
+	if (abrir) {
+		ui.departamentoLista.hidden = false;
+		ui.departamentoBoton.classList.add("abierto");
+		ui.departamentoBoton.setAttribute("aria-expanded", "true");
+	}
+});
+ui.departamentoLista.addEventListener("click", (e) => {
+	e.stopPropagation();
+	// Sin esto, el clic (al caer dentro del <label for="departamento-boton">,
+	// ver index.html) reenvía uno sintético al botón, que reabre la lista
+	// justo después de cerrarla.
+	e.preventDefault();
+	const li = e.target.closest("li");
+	if (!li) return;
+	ui.departamentoJugador.value = li.dataset.valor;
+	ui.departamentoJugador.dispatchEvent(new Event("change"));
+	cerrarDepartamentoLista();
+});
+document.addEventListener("click", cerrarDepartamentoLista);
+document.addEventListener("keydown", (e) => {
+	if (e.key === "Escape") cerrarDepartamentoLista();
+});
 ui.btnEmpezarAhora.addEventListener("click", empezarPrimerMundo);
 ui.sinConexionReintentar.addEventListener("click", reintentarConexion);
 $("btn-mapa-volver").addEventListener("click", alejarMapa);

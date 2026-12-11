@@ -95,16 +95,19 @@ function gruposFondo(m) {
 		desde = Math.max(desde, b);
 	}
 	// Cada grupo con alguien del equipo se lleva una plática, en orden
-	// (mundo.js → oficina.platicas); "escuchadas" la va cambiando
-	const datos = MODULOS_DATOS[m.indice].oficina || {};
+	// (mundo.js → oficina.platicas); "escuchadas" la va cambiando. Si ya
+	// corrió sincronizarPlaticas (api.js), of.platicas viene filtrada por
+	// departamento: hay que usar esa, no la cruda de MODULOS_DATOS, si no
+	// las pláticas bloqueadas igual se arman aquí y nunca se ocultan.
+	const platicas = of.platicas || MODULOS_DATOS[m.indice].oficina.platicas || [];
 	let tema = 0;
 	for (const g of grupos) {
 		g.hablantes = g.gente.filter(esPersonaDelEquipo);
-		g.tema = g.hablantes.length && datos.platicas && datos.platicas.length ? tema++ : -1;
+		g.tema = g.hablantes.length && platicas.length ? tema++ : -1;
 		g.escuchadas = 0;
 		g.oida = false;
 	}
-	of.platicas = datos.platicas || [];
+	of.platicas = platicas;
 	of.conTema = tema; // cuántos grupos tienen plática
 	of.grupos = grupos;
 	of.genteFuera = Math.max(0, reales.length - k); // la prueba "cafeteria" revisa que sea 0 (los invitados no cuentan)

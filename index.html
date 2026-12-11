@@ -190,6 +190,22 @@
             <span>Tu correo</span>
             <input id="correo-jugador" type="email" maxlength="120" autocomplete="off" spellcheck="false" placeholder="tu.correo@celaque.net">
         </label>
+        <!-- Se llena con GET /departamentos (juego/base/api.js → cargarDepartamentosAPI).
+             El <select> de abajo es la fuente de la verdad (valor y evento "change",
+             ver controles.js); lo que se ve es el botón + lista propios, para no
+             depender del menú nativo del navegador (se veía enorme y sin estilo). -->
+        <label id="departamento-etiqueta" class="campo-nombre" for="departamento-boton">
+            <span>Tu departamento</span>
+            <div class="campo-select" id="departamento-selector">
+                <button type="button" id="departamento-boton" class="campo-select-boton" aria-haspopup="listbox" aria-expanded="false">
+                    Elige tu departamento
+                </button>
+                <ul id="departamento-lista" class="campo-select-lista" role="listbox" hidden></ul>
+            </div>
+            <select id="departamento-jugador" class="campo-select-oculto" tabindex="-1" aria-hidden="true">
+                <option value="">Elige tu departamento</option>
+            </select>
+        </label>
         <!-- Atajo directo al mundo donde vas (juego/mapa/mapa.js → empezarPrimerMundo): "¡Iniciar juego!"
              la primera vez, "Seguir jugando" si ya tenías sesión -->
         <button id="btn-empezar-ahora" class="boton boton-chico" hidden><span id="btn-empezar-ahora-texto">¡Iniciar juego!</span> <span class="boton-icono" aria-hidden="true">▶</span></button>
